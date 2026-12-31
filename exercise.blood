@@ -13,6 +13,8 @@ pub enum Exercise {
     Build { prompt: str, bank: Vec<str>, accepted: Vec<str>, lang: str },
     /// Fill the `___` gap in a sentence: pick a form, or type it when `typed`.
     Fill { sentence: str, hint: str, options: Vec<str>, answer: u64, typed: bool },
+    /// Answer a question about a text; `gloss` has one "word: meaning" per line.
+    Read { text: str, gloss: str, question: str, options: Vec<str>, answer: u64 },
 }
 
 pub const LETTERS: str = "abcdefgh"
@@ -30,6 +32,7 @@ pub fn key_of(e: Exercise) -> str {
 pub fn solution(e: Exercise) -> str {
     match e {
         .Choose { options, answer, .. } => options.get_cloned(answer) ?? "",
+        .Read { options, answer, .. } => options.get_cloned(answer) ?? "",
         .Write { accepted, .. } => accepted.get_cloned(0) ?? "",
         .Pairs { left, right, answer } => {
             let parts: Vec<str> = []
@@ -85,16 +88,19 @@ priv fn grade_in(lang: str, given: str, accepted: Vec<str>) -> Verdict {
     }
 }
 
+/// Grade a pick among English options, given as its number or its text.
+priv fn grade_choice(input: str, options: Vec<str>, answer: u64) -> Verdict {
+    if pick_number(input, options.len()) is .Some(i) {
+        return if i == answer { .Right } else { .Wrong }
+    }
+    grade_english(input, [options.get_cloned(answer) ?? ""])
+}
+
 /// Grade `input` against `e`.
 pub fn check(e: Exercise, input: str) -> Verdict {
     match e {
-        .Choose { options, answer, .. } => {
-            if pick_number(input, options.len()) is .Some(i) {
-                if i == answer { .Right } else { .Wrong }
-            } else {
-                grade_english(input, [options.get_cloned(answer) ?? ""])
-            }
-        }
+        .Choose { options, answer, .. } => grade_choice(input, options, answer),
+        .Read { options, answer, .. } => grade_choice(input, options, answer),
         .Write { accepted, lang, .. } => grade_in(lang, input, accepted),
         .Pairs { answer, .. } => {
             if letter_picks(input) == answer { .Right } else { .Wrong }
@@ -162,6 +168,16 @@ pub fn translate(sentence: Sentence) -> Exercise {
         prompt: "Translate into English: “${sentence.la.get_cloned(0) ?? ""}”",
         accepted: sentence.en.clone(),
         lang: "en",
+        key: "",
+    }
+}
+
+/// Type the `lang` sentence for an English one.
+pub fn write_sentence(sentence: Sentence, lang: str) -> Exercise {
+    .Write {
+        prompt: "Write in ${language_name(lang)}: “${sentence.en.get_cloned(0) ?? ""}”",
+        accepted: sentence.la.clone(),
+        lang: lang.clone(),
         key: "",
     }
 }

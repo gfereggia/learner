@@ -7,12 +7,19 @@ namespace learner
 @derive(std.Json)
 pub struct LessonCard { pub id: str, pub title: str, pub state: str, pub words: Vec<str>, pub tip: str }
 
+/// `exam` is the state of the unit's test; `advanced` units follow the main course.
 @derive(std.Json)
-pub struct UnitCard { pub title: str, pub lessons: Vec<LessonCard> }
+pub struct UnitCard { pub title: str, pub lessons: Vec<LessonCard>, pub exam: str, pub advanced: bool }
+
+/// A challenge or a story.
+@derive(std.Json)
+pub struct ExtraCard { pub id: str, pub title: str, pub about: str, pub state: str }
 
 @derive(std.Json)
 pub struct Outline {
     pub units: Vec<UnitCard>,
+    pub challenges: Vec<ExtraCard>,
+    pub stories: Vec<ExtraCard>,
     pub xp: u64,
     pub streak: u64,
     pub best_streak: u64,
@@ -50,21 +57,25 @@ priv fn error_json(message: str) -> str {
     "{\"error\":\"${message}\"}"
 }
 
+priv fn state_of(done: bool, open: bool) -> str {
+    if done {
+        return "done"
+    }
+    if open { "open" } else { "locked" }
+}
+
 /// The course map with each lesson's state for `progress` on `today`.
 pub fn outline(req: OutlineRequest) -> Outline {
     let p = req.progress
     let lessons = all_lessons(course(req.lang))
     let units: Vec<UnitCard> = []
     let i: u64 = 0
+    let main = main_units(req.lang).len()
     for u in course(req.lang) {
+        let exam_state = state_of(unit_done(p, u), is_open(p, lessons, i))
         let cards: Vec<LessonCard> = []
         for l in u.lessons {
-            let state = "locked"
-            if p.done.contains(l.id) {
-                state = "done"
-            } else if is_open(p, lessons, i) {
-                state = "open"
-            }
+            let state = state_of(p.done.contains(l.id), is_open(p, lessons, i))
             let words: Vec<str> = []
             for wd in l.words {
                 words.push(wd.la.clone())
@@ -72,10 +83,22 @@ pub fn outline(req: OutlineRequest) -> Outline {
             cards.push(LessonCard { id: l.id.clone(), title: l.title.clone(), state, words, tip: l.tip.clone() })
             i += 1
         }
-        units.push(UnitCard { title: u.title.clone(), lessons: cards })
+        units.push(UnitCard { title: u.title.clone(), lessons: cards, exam: exam_state, advanced: units.len() >= main })
+    }
+    let ready = done_lessons(p, lessons).len() >= CHALLENGE_AFTER
+    let trials: Vec<ExtraCard> = []
+    for c in challenges() {
+        trials.push(ExtraCard { id: c.id.clone(), title: c.title.clone(), about: c.about.clone(), state: state_of(p.done.contains(c.id), ready) })
+    }
+    let texts: Vec<ExtraCard> = []
+    for st in stories(req.lang) {
+        let about = "Opens after lesson ${st.needs}"
+        texts.push(ExtraCard { id: st.id.clone(), title: st.title.clone(), about, state: state_of(p.done.contains(st.id), p.done.contains(st.needs)) })
     }
     Outline {
         units,
+        challenges: trials,
+        stories: texts,
         xp: p.xp,
         streak: current_streak(p, req.today),
         best_streak: p.best_streak,

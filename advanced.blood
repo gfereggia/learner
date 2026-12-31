@@ -1,0 +1,436 @@
+namespace learner
+
+/// A question about a story, in English; the first option is right.
+pub struct Question { pub ask: str, pub options: Vec<str> }
+
+/// A short text to read. It opens once lesson `needs` is done; `gloss` explains words the course has not taught.
+pub struct Story { pub id: str, pub title: str, pub needs: str, pub text: str, pub gloss: str, pub questions: Vec<Question> }
+
+/// `q("What does the dog see?", "A wolf|A bird|A horse")`: the first option is right.
+priv fn q(ask: str, options: str) -> Question {
+    Question { ask: ask.clone(), options: options.split("|") }
+}
+
+/// The short texts of course `lang`, easiest first.
+pub fn stories(lang: str) -> Vec<Story> {
+    match lang {
+        "la" => latin_stories(),
+        "ja" => japanese_stories(),
+        _ => [],
+    }
+}
+
+/// Latin units 19-21: genitive and dative, passive and relative clauses, comparison.
+pub fn latin_advanced() -> Vec<Unit> {
+    [
+        Unit { title: "Genetīvus et datīvus · Of and to", lessons: [
+            grammar("19.1", "Whose is it?", """
+                The genitive says whose something is, like 's or "of":
+                | nominative | genitive | plural |
+                | puella | puellae | puellārum |
+                | dominus | dominī | dominōrum |
+                | rēx | rēgis | rēgum |
+                Liber puellae is the girl's book. The genitive usually follows its noun.
+                """, [
+                w("liber", "book"),
+                w("domus", "house|home"),
+                w("porta", "gate|door"),
+                w("rēgīna", "queen"),
+                w("deus", "god"),
+                w("patria", "homeland|fatherland|country"),
+            ], [
+                d("Liber ___ est novus.", "the girl's", "puellae|puellam|puellās"),
+                d("Fīlia ___ est laeta.", "the king's", "rēgis|rēgem|rēx"),
+                d("Domus ___ est magna.", "the master's", "dominī|dominō|dominum"),
+                d("Porta ___ est alta.", "of the temple", "templī|templum|templō"),
+            ], [
+                s("Liber puellae est novus.|Liber puellae novus est.", "the girl's book is new|the book of the girl is new"),
+                s("Domus dominī est magna.|Domus dominī magna est.", "the master's house is big|the master's house is large|the house of the master is big|the house of the master is large"),
+                s("Rēgīna patriam amat.|Patriam rēgīna amat.", "the queen loves her homeland|the queen loves the homeland|the queen loves her country|the queen loves her fatherland"),
+            ]),
+            grammar("19.2", "Giving and showing", """
+                The dative says to whom or for whom:
+                | nominative | dative | plural |
+                | puella | puellae | puellīs |
+                | dominus | dominō | dominīs |
+                | rēx | rēgī | rēgibus |
+                Some verbs take a dative where English has an object: puerō respondet, he answers the boy.
+                Mihi placet, "it is pleasing to me", is how to say I like it.
+                """, [
+                w("mōnstrat", "shows|is showing"),
+                w("mittit", "sends|is sending"),
+                w("respondet", "answers|replies|is answering"),
+                w("crēdit", "believes|trusts"),
+                w("placet", "pleases|is pleasing"),
+                w("hospes", "guest|host|stranger"),
+            ], [
+                d("Puella ___ rosam dat.", "to the king", "rēgī|rēgem|rēgis"),
+                d("Magister ___ respondet.", "to the boy", "puerō|puerum|puer"),
+                d("Fēmina ___ viam mōnstrat.", "to the sailors", "nautīs|nautās|nautae"),
+            ], [
+                s("Puer amīcō epistulam mittit.|Puer epistulam amīcō mittit.|Epistulam amīcō puer mittit.", "the boy sends a letter to his friend|the boy sends a letter to a friend|the boy sends his friend a letter|the boy sends a friend a letter"),
+                s("Magister puerō respondet.|Puerō magister respondet.", "the teacher answers the boy|the teacher replies to the boy"),
+                s("Liber mihi placet.|Mihi liber placet.", "I like the book|the book pleases me|the book is pleasing to me"),
+            ]),
+        ]},
+        Unit { title: "Passīvum et relātīvum · Is done, who does", lessons: [
+            grammar("20.1", "It is done", """
+                In the passive the subject receives the action. In the present, -t becomes -tur and -nt becomes -ntur:
+                | amat | loves | amātur | is loved |
+                | portant | carry | portantur | are carried |
+                The person who acts stands in the ablative after ā, or ab before a vowel: ā puellā, by the girl.
+                """, [
+                w("amātur", "is loved"),
+                w("vidētur", "is seen|seems"),
+                w("vocātur", "is called|is named"),
+                w("portantur", "are carried|they are carried"),
+                w("cēna", "dinner"),
+                w("imperātor", "general|commander|emperor"),
+            ], [
+                d("Rosa ā puellā ___.", "is carried", "portātur|portat|portantur"),
+                d("Servī ā dominō ___.", "are called", "vocantur|vocātur|vocant"),
+                d("Urbs ā ___ vidētur.", "by the sailor", "nautā|nautam|nautae"),
+            ], [
+                s("Rēgīna ab omnibus amātur.|Ab omnibus rēgīna amātur.", "the queen is loved by all|the queen is loved by everyone"),
+                s("Cēna ā servō portātur.|Ā servō cēna portātur.", "the dinner is carried by the slave|the dinner is carried by the servant|the dinner is being carried by the slave|the dinner is being carried by the servant"),
+                s("Puer Marcus vocātur.|Puer vocātur Marcus.", "the boy is called Marcus|the boy is named Marcus"),
+            ]),
+            grammar("20.2", "The girl who reads", """
+                Quī, quae, quod (who, which) agrees in gender and number with the noun it describes:
+                | masculine | puer quī currit | the boy who runs |
+                | feminine | puella quae currit | the girl who runs |
+                | neuter | dōnum quod habeō | the gift which I have |
+                """, [
+                w("quī", "who (masculine)|who|which"),
+                w("quae", "who (feminine)|who|which"),
+                w("quod", "which|that|because"),
+                w("legit", "reads|is reading"),
+                w("bene", "well"),
+                w("currus", "chariot"),
+            ], [
+                d("Puer ___ currit est amīcus.", "who", "quī|quae|quod"),
+                d("Puella ___ cantat est laeta.", "who", "quae|quī|quod"),
+                d("Dōnum ___ habeō est novum.", "which", "quod|quae|quī"),
+            ], [
+                s("Puella quae legit est soror mea.|Soror mea est puella quae legit.", "the girl who is reading is my sister|the girl who reads is my sister|my sister is the girl who is reading|my sister is the girl who reads"),
+                s("Puer bene legit.|Bene legit puer.|Bene puer legit.", "the boy reads well|the boy is reading well"),
+                s("Vir quī currum habet est clārus.|Vir quī currum habet clārus est.", "the man who has a chariot is famous|the man who has the chariot is famous"),
+            ]),
+        ]},
+        Unit { title: "Comparātiō · Comparing", lessons: [
+            grammar("21.1", "Bigger and better", """
+                Add -ior to the stem to compare, and use quam for than:
+                | altus | high | altior | higher |
+                | fortis | strong | fortior | stronger |
+                | bonus | good | melior | better |
+                | magnus | big | maior | bigger |
+                The form in -ior serves both masculine and feminine. The neuter ends in -ius: altius.
+                """, [
+                w("altior", "higher|taller|deeper"),
+                w("fortior", "stronger|braver"),
+                w("melior", "better"),
+                w("maior", "bigger|greater|larger"),
+                w("quam", "than"),
+                w("celer", "fast|quick|swift"),
+            ], [
+                d("Mōns est ___ quam templum.", "higher", "altior|altus|altius"),
+                d("Equus est ___ quam canis.", "bigger", "maior|magnus|maius"),
+                d("Lupus est fortior ___ canis.", "than", "quam|cum|et"),
+            ], [
+                s("Equus est maior quam canis.|Equus maior est quam canis.|Equus maior quam canis est.", "the horse is bigger than the dog|the horse is larger than the dog|the horse is greater than the dog"),
+                s("Pāx est melior quam bellum.|Pāx melior est quam bellum.|Pāx melior quam bellum est.", "peace is better than war"),
+                s("Mīles est fortior quam servus.|Mīles fortior est quam servus.|Mīles fortior quam servus est.", "the soldier is stronger than the slave|the soldier is braver than the slave|the soldier is stronger than the servant|the soldier is braver than the servant"),
+            ]),
+            grammar("21.2", "The greatest of all", """
+                The superlative means most or very, and takes the endings of bonus, bona, bonum:
+                | altus | altissimus | highest, very high |
+                | pulcher | pulcherrimus | most beautiful |
+                | bonus | optimus | best |
+                | magnus | maximus | greatest |
+                """, [
+                w("altissimus", "highest|tallest|very high"),
+                w("clārissimus", "most famous|brightest|very famous"),
+                w("optimus", "best|very good"),
+                w("maximus", "greatest|biggest|largest"),
+                w("omnis", "every|each|all"),
+                w("mundus", "world"),
+            ], [
+                d("Mōns est ___.", "very high", "altissimus|altior|altus"),
+                d("Puella est ___.", "very beautiful", "pulcherrima|pulcherrimus|pulchra"),
+                d("Rōma est urbs ___.", "the greatest", "maxima|maximus|maior"),
+            ], [
+                s("Canis est amīcus optimus.|Canis amīcus optimus est.|Canis est optimus amīcus.|Canis optimus amīcus est.", "the dog is the best friend|the dog is a very good friend"),
+                s("Caesar imperātor clārissimus erat.|Caesar erat imperātor clārissimus.", "Caesar was a very famous general|Caesar was the most famous general|Caesar was a very famous commander|Caesar was the most famous commander"),
+                s("Rōma erat urbs maxima mundī.|Rōma urbs maxima mundī erat.", "Rome was the greatest city in the world|Rome was the largest city in the world|Rome was the biggest city in the world|Rome was the greatest city of the world|Rome was the largest city of the world"),
+            ]),
+        ]},
+    ]
+}
+
+/// Japanese units 11-13: the te-form, comparing and giving reasons, ability and permission.
+pub fn japanese_advanced() -> Vec<Unit> {
+    [
+        Unit { title: "おねがい · The te-form", lessons: [
+            grammar("11.1", "Please do", """
+                The te-form links a verb to what follows. With ください it makes a polite request.
+                | たべます | たべて | eat |
+                | みせます | みせて | show |
+                | はなします | はなして | speak |
+                | まちます | まって | wait |
+                | よみます | よんで | read |
+                | かきます | かいて | write |
+                で after a place says where something is done: ここ で, here.
+                """, [
+                w("まちます", "wait|waits"),
+                w("はなします", "speak|talk|speaks"),
+                w("みせます", "show|shows"),
+                w("あけます", "open|opens"),
+                w("しめます", "close|shut|closes"),
+                w("もういちど", "once more|again|one more time"),
+            ], [
+                d("まど を ___ ください。", "please open the window", "あけて|あけます|あけました"),
+                d("ここ で ___ ください。", "please wait here", "まって|まちて|まちます"),
+                d("ほん を ___ ください。", "please read the book", "よんで|よみて|よみます"),
+            ], [
+                s("ドア を しめて ください。", "please close the door|close the door please|please shut the door"),
+                s("もういちど みせて ください。", "please show me once more|please show me again|please show me one more time|please show it once more|please show it to me again|show me again please"),
+                s("ここ で まって ください。", "please wait here|wait here please"),
+            ]),
+            grammar("11.2", "Right now", """
+                The te-form plus います says that something is going on, or is done as a habit:
+                | ねて います | is sleeping |
+                | あそんで います | is playing |
+                | はしって います | is running |
+                | はたらいて います | is working, works |
+                """, [
+                w("ねます", "sleep|go to bed|sleeps"),
+                w("あそびます", "play|plays"),
+                w("はたらきます", "work|works"),
+                w("あるきます", "walk|walks"),
+                w("はしります", "run|runs"),
+                w("べんきょうします", "study|studies"),
+            ], [
+                d("ねこ は ___ います。", "is sleeping", "ねて|ねます|ねました"),
+                d("こども が ___ います。", "is playing", "あそんで|あそびて|あそびます"),
+                d("いま べんきょうして ___。", "I am studying", "います|あります|です"),
+            ], [
+                s("いぬ が はしって います。", "the dog is running|dogs are running|the dogs are running"),
+                s("ねこ は いす で ねて います。", "the cat is sleeping on the chair|the cat is sleeping in the chair|the cat sleeps on the chair"),
+                s("あに は えき で はたらいて います。", "my older brother works at the station|my older brother is working at the station|my brother works at the station|my brother is working at the station|my big brother works at the station|my big brother is working at the station"),
+            ]),
+        ]},
+        Unit { title: "どちら · Comparing and reasons", lessons: [
+            grammar("12.1", "More and most", """
+                A は B より … です says that A is more … than B. The adjective itself does not change.
+                | くるま は バス より はやい です | cars are faster than buses |
+                いちばん, literally number one, makes the most: いちばん やすい, the cheapest.
+                """, [
+                w("いちばん", "most|the most|number one"),
+                w("たかい", "expensive|high|tall"),
+                w("やすい", "cheap|inexpensive"),
+                w("ながい", "long"),
+                w("みじかい", "short"),
+                w("むずかしい", "difficult|hard"),
+            ], [
+                d("ケーキ は パン ___ たかい です。", "than bread", "より|を|に"),
+                d("うま は いぬ ___ はやい です。", "than dogs", "より|が|で"),
+                d("これ は ___ やすい です。", "the cheapest", "いちばん|より|まいにち"),
+            ], [
+                s("くるま は バス より はやい です。", "the car is faster than the bus|cars are faster than buses|the car is quicker than the bus"),
+                s("すし が いちばん すき です。", "I like sushi best|I like sushi the most|I like sushi most|I like sushi the best|sushi is my favorite|sushi is my favourite"),
+                s("にほんご は むずかしい です。", "Japanese is difficult|Japanese is hard"),
+            ]),
+            grammar("12.2", "How was it, and why", """
+                Adjectives in い have their own past and negative:
+                | さむい です | is cold |
+                | さむかった です | was cold |
+                | さむくない です | is not cold |
+                から after a sentence gives the reason: さむい です から, because it is cold.
+                でも at the start of a sentence means but.
+                """, [
+                w("あつい", "hot"),
+                w("さむい", "cold"),
+                w("たのしい", "fun|enjoyable"),
+                w("いそがしい", "busy"),
+                w("でも", "but|however"),
+                w("から", "because|from|so"),
+            ], [
+                d("きのう は ___ です。", "was cold", "さむかった|さむい|さむくない"),
+                d("えいが は ___ です。", "was fun", "たのしかった|たのしい|たのしくない"),
+                d("いそがしい です ___、 いきません。", "because", "から|でも|より"),
+            ], [
+                s("きのう は とても あつかった です。", "yesterday was very hot|it was very hot yesterday|yesterday it was very hot|it was really hot yesterday|yesterday was really hot"),
+                s("さむい です から、 まど を しめます。", "it is cold so I will close the window|it's cold so I'll close the window|it is cold so I close the window|because it is cold I will close the window|because it's cold I'll close the window|because it is cold I close the window|I will close the window because it is cold"),
+                s("にほんご は むずかしい です。 でも、 たのしい です。", "Japanese is difficult but it is fun|Japanese is difficult but it's fun|Japanese is difficult but fun|Japanese is hard but it is fun|Japanese is hard but it's fun|Japanese is hard but fun"),
+            ]),
+        ]},
+        Unit { title: "できます · Can and may", lessons: [
+            grammar("13.1", "What can you do?", """
+                X が できます means I can do X. With a verb, use its dictionary form and こと が できます:
+                | およぎます | およぐ | swim |
+                | うたいます | うたう | sing |
+                | よみます | よむ | read |
+                | つくります | つくる | make |
+                およぐ こと が できます: I can swim.
+                """, [
+                w("できます", "can|can do|be able to"),
+                w("およぎます", "swim|swims"),
+                w("うたいます", "sing|sings"),
+                w("つくります", "make|makes|cook"),
+                w("りょうり", "cooking|dish|cuisine"),
+                w("うた", "song"),
+            ], [
+                d("りょうり が ___。", "I can cook", "できます|つくります|です"),
+                d("うた を ___ こと が できます。", "can sing", "うたう|うたいます|うたって"),
+                d("ほん を よむ ___ が できます。", "can read", "こと|ひと|から"),
+            ], [
+                s("りょうり が できます。|わたし は りょうり が できます。", "I can cook|I am able to cook"),
+                s("あね は およぐ こと が できます。", "my older sister can swim|my sister can swim|my big sister can swim"),
+                s("うた を うたう こと が できます。", "I can sing a song|I can sing songs|I can sing|I am able to sing songs"),
+            ]),
+            grammar("13.2", "May I?", """
+                The te-form also asks for permission and forbids:
+                | すわって も いい です か | may I sit? |
+                | すわって も いい です | you may sit |
+                | すわって は いけません | you must not sit |
+                に marks the place you sit in or enter: へや に はいります.
+                """, [
+                w("しゃしん", "photo|picture|photograph"),
+                w("とります", "take|takes"),
+                w("すわります", "sit|sit down|sits"),
+                w("はいります", "enter|go in|enters"),
+                w("いい", "good|fine|OK"),
+                w("だめ", "not allowed|no good"),
+            ], [
+                d("しゃしん を とって ___ いい です か。", "may I", "も|は|を"),
+                d("ここ に すわって も ___ です か。", "may I sit here?", "いい|だめ|から"),
+                d("ここ に ___ は いけません。", "you must not enter", "はいって|はいります|はいりて"),
+            ], [
+                s("しゃしん を とって も いい です か。", "may I take a photo|may I take a picture|can I take a photo|can I take a picture|may I take photos|may I take pictures|can I take pictures|can I take photos"),
+                s("ここ に すわって も いい です か。", "may I sit here|can I sit here|is it okay if I sit here|is it OK if I sit here"),
+                s("へや に はいって は いけません。", "you must not enter the room|do not enter the room|don't enter the room|you may not enter the room|you cannot enter the room|you can't enter the room|you must not go into the room"),
+            ]),
+        ]},
+    ]
+}
+
+priv fn latin_stories() -> Vec<Story> {
+    [
+        Story { id: "read:1", title: "Marcus et canis", needs: "9.2", text: """
+            Marcus est puer parvus. Canem magnum habet.
+            Marcus et canis in silvā ambulant. Canis lupum videt!
+            Lupus currit. Canis quoque currit.
+            Marcus nōn currit: fessus est.
+            """, gloss: "quoque: also", questions: [
+            q("What is the dog like?", "Big|Small|Old"),
+            q("Where do Marcus and the dog walk?", "In the forest|In the city|On the road"),
+            q("What does the dog see?", "A wolf|A bird|A horse"),
+            q("Why does Marcus not run?", "He is tired|He is angry|He is happy"),
+        ]},
+        Story { id: "read:2", title: "Nauta et īnsula", needs: "13.2", text: """
+            Nauta ad īnsulam nāvigat. In īnsulā est templum antīquum.
+            Prope templum puella sedet et cantat.
+            Nauta puellam vocat: «Salvē! Ubi est aqua?»
+            «Aqua est post templum», inquit puella.
+            Nauta aquam bibit et laetus est.
+            """, gloss: "inquit: says", questions: [
+            q("Where does the sailor sail?", "To an island|To Rome|To a town"),
+            q("What is the girl doing?", "Singing|Working|Running"),
+            q("What does the sailor ask for?", "Water|Bread|A friend"),
+            q("Where is the water?", "Behind the temple|In the temple|Under the temple"),
+        ]},
+        Story { id: "read:3", title: "Rēx et servī", needs: "18.2", text: """
+            Ōlim rēx īrātus in urbe habitābat. Multōs servōs habēbat.
+            Servī semper labōrābant et fessī erant.
+            Tum rēx fīlium suum in aquā vīdit. Puer natāre nōn poterat!
+            Servus in aquam cucurrit et puerum servāvit.
+            Rēx laetus dīxit: «Servī, iam lībertātem habētis.»
+            """, gloss: "suum: his own\nnatāre: to swim\npoterat: could\ncucurrit: ran\nservāvit: saved", questions: [
+            q("What was the king like at first?", "Angry|Happy|Tired"),
+            q("Why were the slaves tired?", "They were always working|They were walking far|They had no bread"),
+            q("Who saved the boy?", "A slave|The king|A soldier"),
+            q("What did the king give the slaves?", "Freedom|Money|A house"),
+        ]},
+        Story { id: "read:4", title: "Rōmulus et Remus", needs: "21.2", text: """
+            Rōmulus et Remus erant frātrēs. Lupa puerōs in silvā invēnit et servāvit.
+            Posteā frātrēs urbem novam aedificāre cupiēbant.
+            Sed dē nōmine urbis nōn cōnsentiēbant.
+            Rōmulus, quī fortior erat, Remum vīcit. Urbs Rōma vocātur.
+            Mox Rōma urbs maxima mundī erat.
+            """, gloss: "lupa: she-wolf\ninvēnit: found\nservāvit: saved\naedificāre: to build\ncupiēbant: wanted\nsed: but\ncōnsentiēbant: agreed\nvīcit: defeated", questions: [
+            q("Who saved the boys?", "A she-wolf|A farmer|Their mother"),
+            q("What did the brothers want to do?", "Build a city|Sail to an island|Hunt a wolf"),
+            q("What did they not agree about?", "The name of the city|The size of the city|The gate of the city"),
+            q("Which brother was stronger?", "Romulus|Remus|Neither"),
+        ]},
+    ]
+}
+
+priv fn japanese_stories() -> Vec<Story> {
+    [
+        Story { id: "read:1", title: "ゆき の ねこ", needs: "5.2", text: """
+            わたし は ゆき です。 うち に ねこ が います。
+            ねこ の なまえ は タマ です。 タマ は ちいさい です。
+            わたし は パン を たべます。 タマ は さかな を たべます。
+            わたし は おちゃ を のみます。 タマ は みず を のみます。
+            """, gloss: "", questions: [
+            q("What is Tama?", "A cat|A dog|A bird"),
+            q("What is Tama like?", "Small|Big|Old"),
+            q("What does Tama eat?", "Fish|Bread|Eggs"),
+            q("Who drinks tea?", "Yuki|Tama|Yuki's mother"),
+        ]},
+        Story { id: "read:2", title: "えき は どこ です か", needs: "8.2", text: """
+            すみません、 えき は どこ です か。
+            あそこ です。 ホテル の ひだり に あります。
+            ありがとう。 いま なんじ です か。
+            くじ です。 でんしゃ は じゅうじ に きます。
+            """, gloss: "すみません: excuse me\nあそこ: over there", questions: [
+            q("What is the person looking for?", "The station|The hotel|The hospital"),
+            q("Where is it?", "To the left of the hotel|To the right of the hotel|In the hotel"),
+            q("What time is it now?", "Nine o'clock|Ten o'clock|Seven o'clock"),
+            q("When does the train come?", "At ten o'clock|At nine o'clock|At eight o'clock"),
+        ]},
+        Story { id: "read:3", title: "きのう と あした", needs: "10.2", text: """
+            きのう ともだち と えいが を みました。 すし も たべました。
+            きょう は うち で ほん を よみます。 おんがく も ききます。
+            あした にほん に いきます。 ともだち も いきます。
+            にほん で さくら が みたい です。
+            """, gloss: "も: also\nで: at, in (where something is done)", questions: [
+            q("What did the writer do yesterday?", "Watched a movie|Read a book|Listened to music"),
+            q("Where is the writer today?", "At home|At school|In Japan"),
+            q("Who is going to Japan?", "The writer and a friend|Only the writer|Only the friend"),
+            q("What does the writer want to see in Japan?", "Cherry blossoms|Mountains|The moon"),
+        ]},
+        Story { id: "read:4", title: "うさぎ と かめ", needs: "13.2", text: """
+            うさぎ は かめ より はやい です。
+            うさぎ と かめ は やま まで はしります。
+            うさぎ は はやい です から、 みち で ねました。
+            かめ は ねませんでした。 ゆっくり あるきました。
+            うさぎ は いま も ねて います。 かめ が いちばん です。
+            """, gloss: "うさぎ: rabbit\nかめ: tortoise\nまで: as far as\nみち: road\nゆっくり: slowly", questions: [
+            q("Who is faster?", "The rabbit|The tortoise|They are the same"),
+            q("Where are they running to?", "The mountain|The station|The school"),
+            q("What did the rabbit do on the way?", "It slept|It ate|It sang"),
+            q("Who came first?", "The tortoise|The rabbit|Nobody"),
+        ]},
+    ]
+}
+
+test "every story opens after a real lesson and its questions have three distinct options" {
+    for lang in [LATIN, JAPANESE] {
+        let ids: Vec<str> = []
+        for l in all_lessons(course(lang)) {
+            ids.push(l.id.clone())
+        }
+        for st in stories(lang) {
+            assert ids.contains(st.needs) && !st.text.trim().is_empty() && st.questions.len() >= 3
+            for ask in st.questions {
+                let seen: Set<str> = Set.new()
+                for o in ask.options {
+                    assert seen.insert(o.clone())
+                }
+                assert seen.len() == 3
+            }
+        }
+    }
+}

@@ -4,6 +4,9 @@ pub const MAX_HEARTS: u64 = 3
 pub const LESSON_XP: u64 = 10
 pub const PERFECT_BONUS: u64 = 5
 pub const REVIEW_XP: u64 = 5
+pub const TEST_XP: u64 = 20
+pub const CHALLENGE_XP: u64 = 15
+pub const STORY_XP: u64 = 10
 pub const DAILY_GOAL: u64 = 30
 pub const REVIEW_ID: str = "review"
 pub const REVIEW_SIZE: u64 = 8
@@ -39,10 +42,12 @@ pub struct Progress {
     pub cards: Vec<Card>,
 }
 
-/// One lesson being played.
+/// One round being played: a lesson, practice, unit test, challenge or story. `seconds` is its time limit, 0 for none.
 @derive(std.Json)
 pub struct Session {
+    pub lang: str,
     pub lesson: str,
+    pub seconds: u64,
     pub queue: Vec<Exercise>,
     pub at: u64,
     pub hearts: u64,
@@ -77,6 +82,15 @@ pub fn all_words(lessons: Vec<Lesson>) -> Vec<Word> {
     out
 }
 
+/// Position of unit `u`'s first lesson among all lessons.
+pub fn first_lesson(units: Vec<Unit>, u: u64) -> u64 {
+    let n: u64 = 0
+    for i in 0..u {
+        n += units[i].lessons.len()
+    }
+    n
+}
+
 /// Lesson `i` opens once every earlier lesson is done.
 pub fn is_open(p: Progress, lessons: Vec<Lesson>, i: u64) -> bool {
     for j in 0..i {
@@ -87,9 +101,9 @@ pub fn is_open(p: Progress, lessons: Vec<Lesson>, i: u64) -> bool {
     true
 }
 
-pub fn start_session(id: str, move queue: Vec<Exercise>) -> Session {
+pub fn start_session(lang: str, id: str, move queue: Vec<Exercise>) -> Session {
     let total = queue.len()
-    Session { lesson: id.clone(), queue, at: 0, hearts: MAX_HEARTS, right: 0, total, missed: [], learned: [] }
+    Session { lang: lang.clone(), lesson: id.clone(), seconds: 0, queue, at: 0, hearts: MAX_HEARTS, right: 0, total, missed: [], learned: [] }
 }
 
 /// Words to practise on `today`: missed words first, then those due, oldest first.
@@ -115,9 +129,10 @@ pub fn practice_words(p: Progress, today: i64) -> Vec<str> {
     out
 }
 
-/// The exercises for lesson `id` of course `lang` (or the practice round), if it may be played on `today`.
+/// The exercises for lesson `id` of course `lang` (or the practice round, unit test, challenge or story), if it may be played on `today`.
 pub fn plan(lang: str, p: Progress, id: str, seed: u64, today: i64) -> Option<Session> {
-    let lessons = all_lessons(course(lang))
+    let units = course(lang)
+    let lessons = all_lessons(units)
     let pool = all_words(lessons)
     let rng = std.rand.seeded(seed)
     if id == REVIEW_ID {
@@ -134,11 +149,40 @@ pub fn plan(lang: str, p: Progress, id: str, seed: u64, today: i64) -> Option<Se
             return .None
         }
         rng.shuffle(mut words)
-        return .Some(start_session(id, review_exercises(words, pool, lang, mut rng)))
+        return .Some(start_session(lang, id, review_exercises(words, pool, lang, mut rng)))
+    }
+    if tested_unit(id, units.len()) is .Some(u) {
+        if !is_open(p, lessons, first_lesson(units, u)) {
+            return .None
+        }
+        return .Some(start_session(lang, id, unit_test_exercises(units[u], lang, mut rng)))
+    }
+    if id.starts_with("challenge:") {
+        let known = done_lessons(p, lessons)
+        if known.len() < CHALLENGE_AFTER {
+            return .None
+        }
+        let queue = challenge_exercises(id, known, pool, lang, mut rng)
+        if queue.is_empty() {
+            return .None
+        }
+        let s = start_session(lang, id, queue)
+        if id == "challenge:heart" {
+            s.hearts = 1
+        }
+        if id == "challenge:timed" {
+            s.seconds = s.total * SECONDS_EACH
+        }
+        return .Some(s)
+    }
+    for st in stories(lang) {
+        if st.id == id && p.done.contains(st.needs) {
+            return .Some(start_session(lang, id, story_exercises(st, mut rng)))
+        }
     }
     for i in 0..lessons.len() {
         if lessons[i].id == id && is_open(p, lessons, i) {
-            return .Some(start_session(id, lesson_exercises(lessons[i], pool, lang, mut rng)))
+            return .Some(start_session(lang, id, lesson_exercises(lessons[i], pool, lang, mut rng)))
         }
     }
     .None
@@ -217,6 +261,30 @@ priv fn count_day(mut p: Progress, today: i64) {
     }
 }
 
+priv fn mark_done(mut p: Progress, id: str) {
+    if !p.done.contains(id) {
+        p.done.push(id.clone())
+    }
+}
+
+/// A passed unit test completes the unit's lessons; words never met before come back for practice tomorrow.
+priv fn complete_unit(mut p: Progress, s: Session, today: i64) {
+    let units = course(s.lang)
+    let .Some(u) = tested_unit(s.lesson, units.len()) else { return }
+    let met: Set<str> = Set.new()
+    for c in p.cards {
+        let _ = met.insert(c.la.clone())
+    }
+    for l in units[u].lessons {
+        mark_done(mut p, l.id)
+        for wd in l.words {
+            if !met.contains(wd.la) {
+                schedule(mut p, wd.la, true, today)
+            }
+        }
+    }
+}
+
 /// Record a finished session; returns the XP earned. Mistakes always go to review, passing earns XP and keeps the streak.
 pub fn finish(mut p: Progress, s: Session, today: i64) -> u64 {
     for k in s.missed {
@@ -249,13 +317,20 @@ pub fn finish(mut p: Progress, s: Session, today: i64) -> u64 {
         }
         p.weak = kept
         gained = REVIEW_XP
+    } else if s.lesson.starts_with("test:") {
+        complete_unit(mut p, s, today)
+        gained = TEST_XP
     } else {
-        if !p.done.contains(s.lesson) {
-            p.done.push(s.lesson.clone())
-        }
-        gained = LESSON_XP
-        if s.hearts == MAX_HEARTS {
-            gained += PERFECT_BONUS
+        mark_done(mut p, s.lesson)
+        if s.lesson.starts_with("challenge:") {
+            gained = CHALLENGE_XP
+        } else if s.lesson.starts_with("read:") {
+            gained = STORY_XP
+        } else {
+            gained = LESSON_XP
+            if s.hearts == MAX_HEARTS {
+                gained += PERFECT_BONUS
+            }
         }
     }
     add_xp(mut p, gained, today)
@@ -267,6 +342,7 @@ pub fn finish(mut p: Progress, s: Session, today: i64) -> u64 {
 priv fn right_input(e: Exercise) -> str {
     match e {
         .Choose { answer, .. } => "${answer + 1}",
+        .Read { answer, .. } => "${answer + 1}",
         .Write { accepted, .. } => accepted.get_cloned(0) ?? "",
         .Pairs { answer, .. } => {
             let t = ""
@@ -399,23 +475,43 @@ priv fn all_unlocked(lang: str) -> Progress {
     p
 }
 
-test "every lesson in the course can be played perfectly" {
+/// Every id that can be planned once all lessons are done, apart from the practice round.
+priv fn playable_ids(lang: str) -> Vec<str> {
+    let ids: Vec<str> = []
+    for l in all_lessons(course(lang)) {
+        ids.push(l.id.clone())
+    }
+    for i in 0..course(lang).len() {
+        ids.push("test:${i + 1}")
+    }
+    for c in challenges() {
+        ids.push(c.id.clone())
+    }
+    for st in stories(lang) {
+        ids.push(st.id.clone())
+    }
+    ids
+}
+
+test "every lesson, unit test, challenge and story can be played perfectly" {
     for lang in [LATIN, JAPANESE] {
         let p = all_unlocked(lang)
-        for l in all_lessons(course(lang)) {
-            let .Some(s) = plan(lang, p, l.id, 7, 1) else { assert false; return }
+        for id in playable_ids(lang) {
+            let .Some(s) = plan(lang, p, id, 7, 1) else { assert false; return }
+            let hearts = s.hearts
             play_perfect(mut s)
-            assert passed(s) && s.hearts == MAX_HEARTS && s.right == s.total
+            assert passed(s) && s.hearts == hearts && s.right == s.total
         }
     }
 }
 
 test "random play keeps the game rules" (seed: u64, mut random: std.Tape) {
     let lang = if random.pick(2) == 0 { LATIN } else { JAPANESE }
-    let lessons = all_lessons(course(lang))
-    let lesson = lessons[random.pick(lessons.len())]
+    let ids = playable_ids(lang)
+    let id: str = ids[random.pick(ids.len())].clone()
     let p = all_unlocked(lang)
-    let .Some(s) = plan(lang, p, lesson.id, seed, 50) else { assert false; return }
+    let .Some(s) = plan(lang, p, id, seed, 50) else { assert false; return }
+    let hearts = s.hearts
     let wrong: u64 = 0
     while !finished(s) {
         let .Some(e) = s.queue.get_cloned(s.at) else { assert false; return }
@@ -425,13 +521,13 @@ test "random play keeps the game rules" (seed: u64, mut random: std.Tape) {
         if !good {
             wrong += 1
         }
-        assert s.hearts + std.num.min(wrong, MAX_HEARTS) == MAX_HEARTS
+        assert s.hearts + std.num.min(wrong, hearts) == hearts
         assert s.right <= s.total
     }
-    assert passed(s) == (wrong < MAX_HEARTS)
+    assert passed(s) == (wrong < hearts)
     let before = p.xp
     let gained = finish(mut p, s, 50)
     assert (gained > 0) == passed(s)
     assert p.xp == before + gained
-    assert gained <= LESSON_XP + PERFECT_BONUS
+    assert gained <= TEST_XP
 }

@@ -1,0 +1,205 @@
+namespace learner
+
+/// Lessons to finish before the challenges open, so there is enough to draw from.
+pub const CHALLENGE_AFTER: u64 = 2
+/// Seconds per question in the timed challenge.
+pub const SECONDS_EACH: u64 = 5
+
+/// A harder way to practise what is already learned.
+pub struct Challenge { pub id: str, pub title: str, pub about: str }
+
+pub fn challenges() -> Vec<Challenge> {
+    [
+        Challenge { id: "challenge:typing", title: "No help", about: "Type every single answer" },
+        Challenge { id: "challenge:heart", title: "One heart", about: "Ends at the first mistake" },
+        Challenge { id: "challenge:timed", title: "Against the clock", about: "Finish before time runs out" },
+    ]
+}
+
+/// The lessons of `lessons` that are done.
+pub fn done_lessons(p: Progress, lessons: Vec<Lesson>) -> Vec<Lesson> {
+    let out: Vec<Lesson> = []
+    for l in lessons {
+        if p.done.contains(l.id) {
+            out.push(l.clone())
+        }
+    }
+    out
+}
+
+pub fn unit_done(p: Progress, unit: Unit) -> bool {
+    for l in unit.lessons {
+        if !p.done.contains(l.id) {
+            return false
+        }
+    }
+    true
+}
+
+/// `"test:3"` -> `.Some(2)`, the unit that test covers.
+pub fn tested_unit(id: str, units: u64) -> Option<u64> {
+    if !id.starts_with("test:") {
+        return .None
+    }
+    pick_number(id.replace("test:", ""), units)
+}
+
+priv fn some_words(words: Vec<Word>, n: u64, mut rng: std.rand.Rng) -> Vec<Word> {
+    let out = words.clone()
+    rng.shuffle(mut out)
+    if out.len() > n { out.slice(0, n) } else { out }
+}
+
+priv fn some_sentences(sentences: Vec<Sentence>, n: u64, mut rng: std.rand.Rng) -> Vec<Sentence> {
+    let out = sentences.clone()
+    rng.shuffle(mut out)
+    if out.len() > n { out.slice(0, n) } else { out }
+}
+
+priv fn some_drills(drills: Vec<Drill>, n: u64, mut rng: std.rand.Rng) -> Vec<Drill> {
+    let out = drills.clone()
+    rng.shuffle(mut out)
+    if out.len() > n { out.slice(0, n) } else { out }
+}
+
+/// A test over a whole unit: from each lesson three words to write, two drills and two sentences.
+pub fn unit_test_exercises(unit: Unit, lang: str, mut rng: std.rand.Rng) -> Vec<Exercise> {
+    let out: Vec<Exercise> = []
+    for l in unit.lessons {
+        for wd in some_words(l.words, 3, mut rng) {
+            out.push(write_word(wd, lang))
+        }
+        for dr in some_drills(l.drills, 2, mut rng) {
+            out.push(fill(dr, true, mut rng))
+        }
+        let n: u64 = 0
+        for sn in some_sentences(l.sentences, 2, mut rng) {
+            if n == 0 { out.push(translate(sn)) } else { out.push(build(sn, l.words, lang, mut rng)) }
+            n += 1
+        }
+    }
+    rng.shuffle(mut out)
+    out
+}
+
+/// The exercises of challenge `id`, drawn from the lessons already `done`; empty for an unknown id.
+pub fn challenge_exercises(id: str, done: Vec<Lesson>, pool: Vec<Word>, lang: str, mut rng: std.rand.Rng) -> Vec<Exercise> {
+    let words = all_words(done)
+    let sentences: Vec<Sentence> = []
+    let drills: Vec<Drill> = []
+    for l in done {
+        for sn in l.sentences {
+            sentences.push(sn.clone())
+        }
+        for dr in l.drills {
+            drills.push(dr.clone())
+        }
+    }
+    let out: Vec<Exercise> = []
+    let n: u64 = 0
+    match id {
+        "challenge:typing" => {
+            for wd in some_words(words, 8, mut rng) {
+                out.push(write_word(wd, lang))
+            }
+            for sn in some_sentences(sentences, 4, mut rng) {
+                if n % 2 == 0 { out.push(translate(sn)) } else { out.push(write_sentence(sn, lang)) }
+                n += 1
+            }
+        }
+        "challenge:heart" => {
+            for wd in some_words(words, 6, mut rng) {
+                if n % 2 == 0 { out.push(choose_for(wd, pool, mut rng)) } else { out.push(write_word(wd, lang)) }
+                n += 1
+            }
+            out.push(pairs(words, mut rng))
+            for dr in some_drills(drills, 3, mut rng) {
+                out.push(fill(dr, false, mut rng))
+            }
+            for sn in some_sentences(sentences, 4, mut rng) {
+                if n % 2 == 0 { out.push(translate(sn)) } else { out.push(build(sn, words, lang, mut rng)) }
+                n += 1
+            }
+        }
+        "challenge:timed" => {
+            for wd in some_words(words, 20, mut rng) {
+                out.push(choose_for(wd, pool, mut rng))
+            }
+        }
+        _ => {}
+    }
+    rng.shuffle(mut out)
+    out
+}
+
+/// The questions about a story, each with the text to look back at.
+pub fn story_exercises(story: Story, mut rng: std.rand.Rng) -> Vec<Exercise> {
+    let out: Vec<Exercise> = []
+    for ask in story.questions {
+        let right = ask.options.get_cloned(0) ?? ""
+        let options = ask.options.clone()
+        rng.shuffle(mut options)
+        let answer: u64 = 0
+        for i in 0..options.len() {
+            if options[i] == right {
+                answer = i
+            }
+        }
+        out.push(.Read { text: story.text.clone(), gloss: story.gloss.clone(), question: ask.ask.clone(), options, answer })
+    }
+    out
+}
+
+test "a unit test opens with its unit and, once passed, opens the next" {
+    for lang in [LATIN, JAPANESE] {
+        let p = fresh_progress()
+        assert plan(lang, p, "test:2", 1, 10).is_none()
+        assert plan(lang, p, "test:0", 1, 10).is_none() && plan(lang, p, "test:99", 1, 10).is_none()
+        let .Some(s) = plan(lang, p, "test:1", 1, 10) else { assert false; return }
+        play_perfect(mut s)
+        assert finish(mut p, s, 10) == TEST_XP
+        assert p.done.contains("1.1") && p.done.contains("1.2") && !p.done.contains("test:1")
+        assert plan(lang, p, "2.1", 1, 10).is_some() && plan(lang, p, "test:2", 1, 10).is_some()
+        assert practice_words(p, 11).len() == 12
+    }
+}
+
+test "a failed unit test completes nothing" {
+    let p = fresh_progress()
+    let .Some(s) = plan(LATIN, p, "test:1", 1, 10) else { assert false; return }
+    for _ in 0..3 {
+        let _ = answer(mut s, "zzz")
+    }
+    assert finish(mut p, s, 10) == 0 && p.done.is_empty()
+}
+
+test "challenges open after two lessons; one heart ends at the first mistake, the timed one has a limit" {
+    let p = fresh_progress()
+    p.done = ["1.1"]
+    assert plan(LATIN, p, "challenge:heart", 1, 5).is_none()
+    p.done = ["1.1", "1.2"]
+    assert plan(LATIN, p, "challenge:nonsense", 1, 5).is_none()
+    let .Some(s) = plan(LATIN, p, "challenge:heart", 1, 5) else { assert false; return }
+    let _ = answer(mut s, "zzz")
+    assert finished(s) && !passed(s)
+    let .Some(t) = plan(LATIN, p, "challenge:timed", 1, 5) else { assert false; return }
+    assert t.seconds == t.total * SECONDS_EACH && t.total == 12
+    assert finish(mut p, t, 5) == 0
+}
+
+test "the typing challenge offers no choices" {
+    let .Some(s) = plan(JAPANESE, all_unlocked(JAPANESE), "challenge:typing", 3, 5) else { assert false; return }
+    assert s.total == 12
+    for e in s.queue {
+        let .Write { .. } = e else { assert false; return }
+    }
+}
+
+test "a story opens after its lesson and counts once read" {
+    let p = fresh_progress()
+    assert plan(JAPANESE, p, "read:1", 1, 5).is_none()
+    p.done = ["5.2"]
+    let .Some(s) = plan(JAPANESE, p, "read:1", 1, 5) else { assert false; return }
+    play_perfect(mut s)
+    assert finish(mut p, s, 5) == STORY_XP && p.done.contains("read:1")
+}

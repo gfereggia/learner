@@ -8,16 +8,24 @@ The game logic is written in [Blood](https://github.com/anomalyco/blood) and com
 
 | Path | What |
 |---|---|
-| `course.blood` | Course model and Latin units 1-6 (first words and phrases); `course(lang)` gives a language's units (Latin: 18 units, 36 lessons) |
-| `japanese.blood` | The Japanese course (10 units, 20 lessons, kana only), kana to rōmaji, and grading of Japanese answers |
+| `course.blood` | Course model and Latin units 1-6 (first words and phrases); `course(lang)` gives a language's units (Latin: 18 main units, 36 lessons), advanced units last |
+| `japanese.blood` | The Japanese course (10 main units, 20 lessons, kana only), kana to rōmaji, and grading of Japanese answers |
 | `grade.blood` | Answer checking: case, punctuation and macrons ignored, one typo forgiven in long words, English articles optional |
 | `exercise.blood` | Exercise types and how a lesson's exercises are generated |
 | `game.blood` | Hearts, retries, XP, daily goal, streaks, unlocking, spaced review (1-2-4-8-16-32 days) |
 | `units_*.blood` | Latin units 7-18 (Stage A grammar): tips, words, drills and sentences |
+| `advanced.blood` | Advanced units and the short texts for both languages |
+| `challenge.blood` | Unit tests, challenges and story questions |
 | `api.blood` | The WebAssembly exports (`lr_*`): JSON in, JSON out |
 | `web/` | The PWA: `index.html`, `app.js` (UI), `engine.js` (wasm bridge), `sw.js` (offline cache), manifest, icons |
 | `tools/build.sh` | Runs the Blood tests (including a property test over random play), builds `web/learner.wasm` and assembles `dist/` |
 | `.github/workflows/pages.yml` | Builds and deploys `dist/` to GitHub Pages on every push to `main` |
+
+## Jumping ahead and the advanced page
+
+- Every open unit has a test over all its lessons. Passing it completes the unit and opens the next one; its unseen words come up in practice the day after.
+- The Advanced tab has challenges (type everything, one heart, against the clock) drawn from finished lessons, short texts with questions, and the units after the main course.
+- Phones that support web vibration (Android) buzz once, briefly, for a right answer and twice for a wrong one. iPhones do not offer it to web apps.
 
 ## Develop
 

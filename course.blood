@@ -47,13 +47,30 @@ pub fn language_name(lang: str) -> str {
     if lang == JAPANESE { "Japanese" } else { "Latin" }
 }
 
-/// The whole course for `lang`, in the order lessons unlock; empty for an unknown language.
-pub fn course(lang: str) -> Vec<Unit> {
+/// The main course for `lang`; empty for an unknown language.
+pub fn main_units(lang: str) -> Vec<Unit> {
     match lang {
         "la" => latin_units(),
         "ja" => japanese_units(),
         _ => [],
     }
+}
+
+priv fn advanced_units(lang: str) -> Vec<Unit> {
+    match lang {
+        "la" => latin_advanced(),
+        "ja" => japanese_advanced(),
+        _ => [],
+    }
+}
+
+/// Every unit for `lang`, main then advanced, in the order lessons unlock.
+pub fn course(lang: str) -> Vec<Unit> {
+    let units = main_units(lang)
+    for u in advanced_units(lang) {
+        units.push(u.clone())
+    }
+    units
 }
 
 priv fn latin_units() -> Vec<Unit> {
@@ -241,8 +258,8 @@ pub fn all_lessons(units: Vec<Unit>) -> Vec<Lesson> {
 }
 
 test "every lesson has words and sentences, ids are unique" {
-    assert all_lessons(course(LATIN)).len() == 36
-    assert all_lessons(course(JAPANESE)).len() == 20
+    assert all_lessons(course(LATIN)).len() == 42
+    assert all_lessons(course(JAPANESE)).len() == 26
     for lang in [LATIN, JAPANESE] {
         let ids: Set<str> = Set.new()
         for l in all_lessons(course(lang)) {
