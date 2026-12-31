@@ -1,0 +1,147 @@
+namespace learner
+
+/// Units 16-18: the imperfect, the future and the perfect.
+pub fn units_16_18() -> Vec<Unit> {
+    [
+        Unit { title: "Imperfectum · Was doing", lessons: [
+            grammar("16.1", "Once upon a time", """
+                The imperfect tells what was happening or used to happen. Add -ba- before the ending (-m for "I"):
+                | I | amābam | we | amābāmus |
+                | you | amābās | you all | amābātis |
+                | he, she, it | amābat | they | amābant |
+                Esse has its own forms: erat (was), erant (were).
+                """, [
+                w("erat", "was"),
+                w("erant", "were|they were"),
+                w("amābat", "used to love|loved|was loving"),
+                w("habitābat", "used to live|lived|was living"),
+                w("labōrābant", "were working|used to work|worked"),
+                w("ōlim", "once|once upon a time|long ago"),
+            ], [
+                d("Rēx in urbe ___.", "was living", "habitābat|habitat|habitābant"),
+                d("Puerī laetī ___.", "were", "erant|erat|sunt"),
+                d("Ego fābulās ___.", "I used to love", "amābam|amābat|amō"),
+            ], [
+                s("Ōlim rēx in urbe habitābat.|Ōlim in urbe rēx habitābat.", "once a king lived in the city|once upon a time a king lived in the city|once a king was living in the city|long ago a king lived in the city"),
+                s("Puella laeta erat.|Puella erat laeta.", "the girl was happy|the girl was glad"),
+                s("Servī in hortō labōrābant.|In hortō servī labōrābant.", "the slaves were working in the garden|the slaves worked in the garden|the slaves used to work in the garden|the servants were working in the garden"),
+            ]),
+            grammar("16.2", "I was, you were", """
+                The imperfect of esse:
+                | I was | eram | we were | erāmus |
+                | you were | erās | you all were | erātis |
+                | he, she, it was | erat | they were | erant |
+                Second-conjugation verbs keep their -ē-: vidēbam, vidēbat, habēbant.
+                """, [
+                w("eram", "I was"),
+                w("erās", "you were"),
+                w("vidēbat", "was seeing|saw|used to see"),
+                w("habēbant", "used to have|had|they had"),
+                w("tum", "then|at that time"),
+                w("iam", "already|now|by now"),
+            ], [
+                d("Ubi ___, amīce?", "were you", "erās|erat|eram"),
+                d("Ego in hortō ___.", "I was", "eram|erās|erant"),
+                d("Puella stellās ___.", "was seeing", "vidēbat|videt|vidēbant"),
+            ], [
+                s("Tum laetī erāmus.|Laetī tum erāmus.", "then we were happy|we were happy then|at that time we were happy"),
+                s("Mīlitēs urbem vidēbant.|Urbem mīlitēs vidēbant.", "the soldiers saw the city|the soldiers were seeing the city|the soldiers could see the city|the soldiers used to see the city"),
+                s("Rōmānī multōs servōs habēbant.|Multōs servōs Rōmānī habēbant.", "the Romans had many slaves|the Romans used to have many slaves|the Romans had many servants"),
+            ]),
+        ]},
+        Unit { title: "Futūrum · Will do", lessons: [
+            grammar("17.1", "Tomorrow", """
+                For first- and second-conjugation verbs the future adds -bō, -bis, -bit, -bimus, -bitis, -bunt:
+                | I will love | amābō | we will love | amābimus |
+                | you will love | amābis | you all will love | amābitis |
+                | will love | amābit | they will love | amābunt |
+                Vidēre: vidēbō, vidēbis, vidēbit…
+                """, [
+                w("amābō", "I will love|I'll love|I will like"),
+                w("cantābit", "will sing"),
+                w("vidēbimus", "we will see|we'll see"),
+                w("labōrābunt", "they will work|will work|they'll work"),
+                w("crās", "tomorrow"),
+                w("mox", "soon"),
+            ], [
+                d("Crās ___.", "we will work", "labōrābimus|labōrābunt|labōrāmus"),
+                d("Mox nauta īnsulam ___.", "will see", "vidēbit|videt|vidēbat"),
+                d("Ego tē semper ___.", "I will love", "amābō|amābit|amābam"),
+            ], [
+                s("Crās Rōmam vidēbimus.|Rōmam crās vidēbimus.", "tomorrow we will see Rome|we will see Rome tomorrow|tomorrow we'll see Rome|we'll see Rome tomorrow"),
+                s("Mox puella cantābit.|Puella mox cantābit.", "soon the girl will sing|the girl will sing soon|the girl will soon sing"),
+                s("Tē semper amābō.|Semper tē amābō.", "I will always love you|I'll always love you"),
+            ]),
+            grammar("17.2", "I will be", """
+                The future of esse:
+                | I will be | erō | we will be | erimus |
+                | you will be | eris | you all will be | eritis |
+                | will be | erit | they will be | erunt |
+                Erit can also mean "there will be": pāx erit, there will be peace.
+                """, [
+                w("erō", "I will be|I'll be"),
+                w("eris", "you will be|you'll be"),
+                w("erit", "will be|there will be"),
+                w("erimus", "we will be|we'll be"),
+                w("erunt", "they will be|they'll be"),
+                w("posteā", "afterwards|later|after that"),
+            ], [
+                d("Crās ego in urbe ___.", "I will be", "erō|eris|erit"),
+                d("Puerī fessī ___.", "will be", "erunt|erit|erant"),
+                d("Tū rēx ___.", "you will be", "eris|erās|es"),
+            ], [
+                s("Crās laetī erimus.|Laetī crās erimus.", "tomorrow we will be happy|we will be happy tomorrow|tomorrow we'll be happy|we'll be happy tomorrow"),
+                s("Mīles clārus eris.|Eris mīles clārus.", "you will be a famous soldier|you'll be a famous soldier"),
+                s("Posteā pāx erit.|Pāx posteā erit.", "afterwards there will be peace|later there will be peace|after that there will be peace"),
+            ]),
+        ]},
+        Unit { title: "Perfectum · Did, has done", lessons: [
+            grammar("18.1", "Yesterday", """
+                The perfect tells what happened once, or has happened. First-conjugation verbs add -v- and these endings:
+                | I loved | amāvī | we loved | amāvimus |
+                | you loved | amāvistī | you all loved | amāvistis |
+                | loved | amāvit | they loved | amāvērunt |
+                Esse: fuī, fuistī, fuit… (I was / have been).
+                """, [
+                w("amāvit", "loved|has loved"),
+                w("vocāvit", "called|has called"),
+                w("labōrāvērunt", "worked|have worked|they worked"),
+                w("fuit", "has been|was"),
+                w("heri", "yesterday"),
+                w("tandem", "finally|at last"),
+            ], [
+                d("Heri fēmina servum ___.", "called", "vocāvit|vocat|vocābit"),
+                d("Ōlim Rōma magna ___.", "was", "fuit|est|erit"),
+                d("Servī tandem ___.", "worked", "labōrāvērunt|labōrāvit|labōrant"),
+            ], [
+                s("Heri rēx mīlitēs vocāvit.|Rēx heri mīlitēs vocāvit.", "yesterday the king called the soldiers|the king called the soldiers yesterday"),
+                s("Rōma urbs magna fuit.|Rōma fuit urbs magna.", "Rome was a great city|Rome has been a great city|Rome was a big city"),
+                s("Heri fābulam narrāvī.|Fābulam heri narrāvī.", "yesterday I told a story|I told a story yesterday"),
+            ]),
+            grammar("18.2", "Came, saw, conquered", """
+                Many common verbs have irregular perfect stems. Learn them as pairs:
+                | venit (comes) | vēnit (came) |
+                | videt (sees) | vīdit (saw) |
+                | dīcit (says) | dīxit (said) |
+                | facit (makes) | fēcit (made, did) |
+                | capit (takes) | cēpit (took, captured) |
+                | scrībit (writes) | scrīpsit (wrote) |
+                """, [
+                w("vēnit", "came|has come"),
+                w("vīdit", "saw|has seen"),
+                w("dīxit", "said|has said"),
+                w("fēcit", "made|did|has made"),
+                w("cēpit", "captured|took|seized"),
+                w("scrīpsit", "wrote|has written"),
+            ], [
+                d("Mīlitēs urbem ___.", "captured", "cēpērunt|cēpit|capiunt"),
+                d("Heri amīcus ___.", "came", "vēnit|veniet|veniunt"),
+                d("Fēmina rosās ___.", "saw", "vīdit|videt|vidēbit"),
+            ], [
+                s("Caesar urbem cēpit.|Urbem Caesar cēpit.", "Caesar captured the city|Caesar took the city|Caesar seized the city"),
+                s("Puella epistulam scrīpsit.|Epistulam puella scrīpsit.", "the girl wrote a letter|the girl has written a letter|the girl wrote the letter"),
+                s("Quid dīxit?", "what did he say|what did she say|what has he said|what has she said"),
+            ]),
+        ]},
+    ]
+}

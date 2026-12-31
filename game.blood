@@ -7,6 +7,23 @@ pub const REVIEW_XP: u64 = 5
 pub const DAILY_GOAL: u64 = 30
 pub const REVIEW_ID: str = "review"
 pub const REVIEW_SIZE: u64 = 8
+pub const MAX_LEVEL: u64 = 6
+
+/// A word's place in spaced review: `level` rises with each right answer, `due` is the day it comes back.
+@derive(std.Json)
+pub struct Card { pub la: str, pub level: u64, pub due: i64 }
+
+/// Days until a word at `level` comes back: 1, 2, 4, 8, 16, then 32.
+pub fn interval(level: u64) -> i64 {
+    match level {
+        0 | 1 => 1,
+        2 => 2,
+        3 => 4,
+        4 => 8,
+        5 => 16,
+        _ => 32,
+    }
+}
 
 /// What a learner has achieved; the browser stores it, days are local day numbers.
 @derive(std.Json)
@@ -19,6 +36,7 @@ pub struct Progress {
     pub today: i64,
     pub done: Vec<str>,
     pub weak: Vec<str>,
+    pub cards: Vec<Card>,
 }
 
 /// One lesson being played.
@@ -31,10 +49,11 @@ pub struct Session {
     pub right: u64,
     pub total: u64,
     pub missed: Vec<str>,
+    pub learned: Vec<str>,
 }
 
 pub fn fresh_progress() -> Progress {
-    Progress { xp: 0, streak: 0, best_streak: 0, last_day: -10, xp_today: 0, today: -10, done: [], weak: [] }
+    Progress { xp: 0, streak: 0, best_streak: 0, last_day: -10, xp_today: 0, today: -10, done: [], weak: [], cards: [] }
 }
 
 /// Streak as it stands on `today`: a missed day breaks it.
@@ -70,19 +89,45 @@ pub fn is_open(p: Progress, lessons: Vec<Lesson>, i: u64) -> bool {
 
 pub fn start_session(id: str, move queue: Vec<Exercise>) -> Session {
     let total = queue.len()
-    Session { lesson: id.clone(), queue, at: 0, hearts: MAX_HEARTS, right: 0, total, missed: [] }
+    Session { lesson: id.clone(), queue, at: 0, hearts: MAX_HEARTS, right: 0, total, missed: [], learned: [] }
 }
 
-/// The exercises for lesson `id` (or the review round), if it may be played now.
-pub fn plan(p: Progress, id: str, seed: u64) -> Option<Session> {
+/// Words to practise on `today`: missed words first, then those due, oldest first.
+pub fn practice_words(p: Progress, today: i64) -> Vec<str> {
+    let out: Vec<str> = []
+    for k in p.weak {
+        if !out.contains(k) {
+            out.push(k.clone())
+        }
+    }
+    let due: Vec<Card> = []
+    for c in p.cards {
+        if c.due <= today {
+            due.push(c.clone())
+        }
+    }
+    due.sort_by { a, b => a.due.cmp(b.due) }
+    for c in due {
+        if !out.contains(c.la) {
+            out.push(c.la.clone())
+        }
+    }
+    out
+}
+
+/// The exercises for lesson `id` (or the practice round), if it may be played on `today`.
+pub fn plan(p: Progress, id: str, seed: u64, today: i64) -> Option<Session> {
     let lessons = all_lessons(course())
     let pool = all_words(lessons)
     let rng = std.rand.seeded(seed)
     if id == REVIEW_ID {
+        let wanted = practice_words(p, today)
         let words: Vec<Word> = []
-        for wd in pool {
-            if p.weak.contains(wd.la) && words.len() < REVIEW_SIZE {
-                words.push(wd.clone())
+        for k in wanted {
+            for wd in pool {
+                if wd.la == k && words.len() < REVIEW_SIZE {
+                    words.push(wd.clone())
+                }
             }
         }
         if words.is_empty() {
@@ -124,8 +169,32 @@ pub fn answer(mut s: Session, input: str) -> Verdict {
         s.queue.push(move e)
     } else {
         s.right += 1
+        let k = key_of(e)
+        if !k.is_empty() && !s.missed.contains(k) && !s.learned.contains(k) {
+            s.learned.push(k.clone())
+        }
     }
     v
+}
+
+/// Move a word along spaced review: a right answer raises its level, a mistake brings it back tomorrow.
+pub fn schedule(mut p: Progress, la: str, right: bool, today: i64) {
+    let found = false
+    for c in mut p.cards {
+        if c.la == la {
+            found = true
+            if right {
+                c.level = std.num.min(c.level + 1, MAX_LEVEL)
+            } else {
+                c.level = 0
+            }
+            c.due = today + interval(c.level)
+        }
+    }
+    if !found {
+        let level: u64 = if right { 1 } else { 0 }
+        p.cards.push(Card { la: la.clone(), level, due: today + interval(level) })
+    }
 }
 
 priv fn add_xp(mut p: Progress, n: u64, today: i64) {
@@ -153,6 +222,12 @@ pub fn finish(mut p: Progress, s: Session, today: i64) -> u64 {
     for k in s.missed {
         if !p.weak.contains(k) {
             p.weak.push(k.clone())
+        }
+        schedule(mut p, k, false, today)
+    }
+    for k in s.learned {
+        if !s.missed.contains(k) {
+            schedule(mut p, k, true, today)
         }
     }
     if !passed(s) {
@@ -201,6 +276,7 @@ priv fn right_input(e: Exercise) -> str {
             t
         }
         .Build { accepted, .. } => accepted.get_cloned(0) ?? "",
+        .Fill { options, answer, .. } => options.get_cloned(answer) ?? "",
     }
 }
 
@@ -213,24 +289,24 @@ priv fn play_perfect(mut s: Session) {
 
 test "only the first lesson is open at the start" {
     let p = fresh_progress()
-    assert plan(p, "1.1", 1).is_some()
-    assert plan(p, "1.2", 1).is_none()
-    assert plan(p, REVIEW_ID, 1).is_none()
+    assert plan(p, "1.1", 1, 0).is_some()
+    assert plan(p, "1.2", 1, 0).is_none()
+    assert plan(p, REVIEW_ID, 1, 0).is_none()
 }
 
 test "a perfect lesson earns the bonus, opens the next and starts a streak" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 42) else { assert false; return }
+    let .Some(s) = plan(p, "1.1", 42, 100) else { assert false; return }
     play_perfect(mut s)
     assert passed(s) && s.right == s.total
     assert finish(mut p, s, 100) == LESSON_XP + PERFECT_BONUS
     assert p.done.contains("1.1") && p.streak == 1 && xp_on(p, 100) == 15
-    assert plan(p, "1.2", 1).is_some()
+    assert plan(p, "1.2", 1, 0).is_some()
 }
 
 test "a mistake costs a heart, comes back at the end and goes to review" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 9) else { assert false; return }
+    let .Some(s) = plan(p, "1.1", 9, 5) else { assert false; return }
     let first = s.queue.len()
     assert answer(mut s, "zzz") == .Wrong
     assert s.hearts == MAX_HEARTS - 1 && s.queue.len() == first + 1
@@ -238,12 +314,12 @@ test "a mistake costs a heart, comes back at the end and goes to review" {
     assert passed(s)
     assert finish(mut p, s, 5) == LESSON_XP
     assert p.weak.len() == 1
-    assert plan(p, REVIEW_ID, 2).is_some()
+    assert plan(p, REVIEW_ID, 2, 5).is_some()
 }
 
 test "three mistakes fail the lesson without xp" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 3) else { assert false; return }
+    let .Some(s) = plan(p, "1.1", 3, 5) else { assert false; return }
     for _ in 0..3 {
         let _ = answer(mut s, "zzz")
     }
@@ -266,7 +342,7 @@ test "streaks grow on consecutive days and break after a gap" {
 test "a clean review clears the practised words" {
     let p = fresh_progress()
     p.weak = ["salvē", "valē"]
-    let .Some(s) = plan(p, REVIEW_ID, 4) else { assert false; return }
+    let .Some(s) = plan(p, REVIEW_ID, 4, 1) else { assert false; return }
     play_perfect(mut s)
     assert finish(mut p, s, 1) == REVIEW_XP
     assert p.weak.is_empty()
@@ -277,4 +353,82 @@ test "progress round-trips through json" {
     p.done = ["1.1"]
     let back: Progress = std.json.decode(std.json.encode(p))?
     assert back.done.contains("1.1") && back.last_day == -10
+}
+
+test "right answers space a word out, a mistake brings it back tomorrow" {
+    let p = fresh_progress()
+    schedule(mut p, "puella", true, 10)
+    assert p.cards[0].level == 1 && p.cards[0].due == 11
+    schedule(mut p, "puella", true, 11)
+    schedule(mut p, "puella", true, 13)
+    assert p.cards[0].level == 3 && p.cards[0].due == 17
+    schedule(mut p, "puella", false, 17)
+    assert p.cards[0].level == 0 && p.cards[0].due == 18
+    for _ in 0..10 {
+        schedule(mut p, "puella", true, 20)
+    }
+    assert p.cards[0].level == MAX_LEVEL && p.cards[0].due == 52
+}
+
+test "a finished lesson schedules its words and due words come back for practice" {
+    let p = fresh_progress()
+    let .Some(s) = plan(p, "1.1", 8, 100) else { assert false; return }
+    play_perfect(mut s)
+    let _ = finish(mut p, s, 100)
+    assert p.cards.len() == 6
+    assert practice_words(p, 100).is_empty()
+    assert practice_words(p, 101).len() == 6
+    assert plan(p, REVIEW_ID, 1, 101).is_some()
+    assert plan(p, REVIEW_ID, 1, 100).is_none()
+}
+
+test "missed words come first in practice" {
+    let p = fresh_progress()
+    p.cards = [Card { la: "valē", level: 2, due: 3 }, Card { la: "ita", level: 1, due: 1 }]
+    p.weak = ["salvē"]
+    let words = practice_words(p, 5)
+    assert words.len() == 3 && words[0] == "salvē" && words[1] == "ita" && words[2] == "valē"
+}
+
+/// Progress with every lesson done, so any lesson may be planned.
+priv fn all_unlocked() -> Progress {
+    let p = fresh_progress()
+    for l in all_lessons(course()) {
+        p.done.push(l.id.clone())
+    }
+    p
+}
+
+test "every lesson in the course can be played perfectly" {
+    let p = all_unlocked()
+    for l in all_lessons(course()) {
+        let .Some(s) = plan(p, l.id, 7, 1) else { assert false; return }
+        play_perfect(mut s)
+        assert passed(s) && s.hearts == MAX_HEARTS && s.right == s.total
+    }
+}
+
+test "random play keeps the game rules" (seed: u64, mut random: std.Tape) {
+    let lessons = all_lessons(course())
+    let lesson = lessons[random.pick(lessons.len())]
+    let p = all_unlocked()
+    let .Some(s) = plan(p, lesson.id, seed, 50) else { assert false; return }
+    let wrong: u64 = 0
+    while !finished(s) {
+        let .Some(e) = s.queue.get_cloned(s.at) else { assert false; return }
+        let good = random.pick(4) > 0
+        let v = answer(mut s, if good { right_input(e) } else { "zzz" })
+        assert (v == .Wrong) == !good
+        if !good {
+            wrong += 1
+        }
+        assert s.hearts + std.num.min(wrong, MAX_HEARTS) == MAX_HEARTS
+        assert s.right <= s.total
+    }
+    assert passed(s) == (wrong < MAX_HEARTS)
+    let before = p.xp
+    let gained = finish(mut p, s, 50)
+    assert (gained > 0) == passed(s)
+    assert p.xp == before + gained
+    assert gained <= LESSON_XP + PERFECT_BONUS
 }

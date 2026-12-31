@@ -1,0 +1,145 @@
+namespace learner
+
+/// Units 10-12: verb persons, to be and to be able, commands.
+pub fn units_10_12() -> Vec<Unit> {
+    [
+        Unit { title: "Verba · I, you, we", lessons: [
+            grammar("10.1", "I love, you love", """
+                The verb ending tells you who acts, so ego, tū and nōs are usually left out.
+                First-conjugation verbs like amāre (to love):
+                | I | amō | we | amāmus |
+                | you | amās | you all | amātis |
+                | he, she, it | amat | they | amant |
+                """, [
+                w("amō", "I love|I like"),
+                w("amās", "you love|you like"),
+                w("amāmus", "we love|we like"),
+                w("amātis", "you all love|you love|you all like"),
+                w("cantō", "I sing|I am singing"),
+                w("labōrāmus", "we work|we are working"),
+            ], [
+                d("Ego Rōmam ___.", "I love", "amō|amās|amat"),
+                d("Nōs ___.", "we work", "labōrāmus|labōrant|labōrātis"),
+                d("Tū ___.", "you sing", "cantās|cantat|cantō"),
+            ], [
+                s("Rōmam amō.|Amō Rōmam.", "I love Rome|I like Rome"),
+                s("Nōn labōrās.", "you do not work|you don't work|you are not working|you aren't working"),
+                s("Fābulās amāmus.|Amāmus fābulās.", "we love stories|we like stories|we love the stories"),
+            ]),
+            grammar("10.2", "I see, you see", """
+                Second-conjugation verbs keep a long -ē- before most endings.
+                Verbs like vidēre (to see):
+                | I | videō | we | vidēmus |
+                | you | vidēs | you all | vidētis |
+                | he, she, it | videt | they | vident |
+                """, [
+                w("videō", "I see|I am seeing"),
+                w("vidēs", "you see|you are seeing"),
+                w("vidēmus", "we see|we are seeing"),
+                w("habeō", "I have"),
+                w("timet", "fears|is afraid of"),
+                w("sedet", "sits|is sitting"),
+            ], [
+                d("Ego stellās ___.", "I see", "videō|vidēs|videt"),
+                d("Vōs equum ___.", "you all see", "vidētis|vident|vidēmus"),
+                d("Puer in viā ___.", "sits", "sedet|sedent|sedeō"),
+            ], [
+                s("Stellās vidēmus.|Vidēmus stellās.", "we see the stars|we see stars|we are seeing the stars"),
+                s("Puer lupum timet.|Lupum puer timet.", "the boy fears the wolf|the boy is afraid of the wolf"),
+                s("Canem habeō.|Habeō canem.", "I have a dog|I have the dog"),
+            ]),
+        ]},
+        Unit { title: "Esse et posse · To be, to be able", lessons: [
+            grammar("11.1", "We are, you are", """
+                Esse (to be) is irregular; learn it by heart.
+                | I am | sum | we are | sumus |
+                | you are | es | you all are | estis |
+                | he, she, it is | est | they are | sunt |
+                After esse, an adjective agrees with the subject: laetī sumus (we are happy).
+                """, [
+                w("sumus", "we are"),
+                w("estis", "you all are|you are"),
+                w("hodiē", "today"),
+                w("ibi", "there"),
+                w("saepe", "often"),
+                w("semper", "always"),
+            ], [
+                d("Nōs laetī ___.", "we are", "sumus|sunt|estis"),
+                d("Tū ___ amīcus.", "you are", "es|est|sum"),
+                d("Vōs ___ fessī.", "you all are", "estis|sumus|sunt"),
+            ], [
+                s("Hodiē laetī sumus.|Laetī sumus hodiē.", "today we are happy|we are happy today"),
+                s("Ubi estis?", "where are you|where are you all"),
+                s("Semper in hortō sunt.|In hortō semper sunt.", "they are always in the garden"),
+            ]),
+            grammar("11.2", "I can", """
+                Posse (to be able, can) is pot- + esse, with pot- becoming pos- before s.
+                | I can | possum | we can | possumus |
+                | you can | potes | you all can | potestis |
+                | he, she, it can | potest | they can | possunt |
+                It goes with an infinitive (-re): vidēre possum, I can see.
+                """, [
+                w("possum", "I can|I am able"),
+                w("potes", "you can|you are able"),
+                w("potest", "can|is able"),
+                w("possumus", "we can|we are able"),
+                w("amāre", "to love|to like"),
+                w("vidēre", "to see"),
+            ], [
+                d("Ego cantāre ___.", "I can", "possum|potest|possumus"),
+                d("Nauta nāvigāre nōn ___.", "can", "potest|potes|possunt"),
+                d("Vōs vidēre ___.", "you all can", "potestis|possunt|potes"),
+            ], [
+                s("Stellās vidēre possumus.|Possumus stellās vidēre.", "we can see the stars|we are able to see the stars|we can see stars"),
+                s("Puer ambulāre nōn potest.|Puer nōn potest ambulāre.", "the boy cannot walk|the boy can't walk|the boy is not able to walk"),
+                s("Labōrāre possum.|Possum labōrāre.", "I can work|I am able to work"),
+            ]),
+        ]},
+        Unit { title: "Imperātīvus · Commands", lessons: [
+            grammar("12.1", "Come! Listen!", """
+                A command to one person is usually the bare verb stem; to several, add -te.
+                | one person | several |
+                | ambulā | ambulāte |
+                | tacē | tacēte |
+                | audī | audīte |
+                | venī | venīte |
+                """, [
+                w("ambulā", "walk!"),
+                w("venī", "come!|come here!"),
+                w("audī", "listen!|hear!"),
+                w("spectā", "look!|watch!"),
+                w("tacē", "be quiet!|quiet!"),
+                w("audīte", "listen! (to several)|listen!"),
+            ], [
+                d("___, puer!", "listen!", "Audī|Audit|Audīte"),
+                d("___, discipulī!", "be quiet! (to several)", "Tacēte|Tacē|Tacent"),
+                d("Amīce, ___!", "come!", "venī|venīte|venit"),
+            ], [
+                s("Venī, amīce!", "come friend|come here friend"),
+                s("Tacē, puer!", "be quiet boy|quiet boy"),
+                s("Spectāte stellās!|Stellās spectāte!", "look at the stars|watch the stars"),
+            ]),
+            grammar("12.2", "Don't be afraid!", """
+                To forbid, use nōlī (to one) or nōlīte (to several) with an infinitive.
+                | Nōlī timēre! | Don't be afraid! |
+                | Nōlīte currere! | Don't run! (to several) |
+                A few verbs have short commands: dā (give!), dīc (say!), fac (do!).
+                """, [
+                w("nōlī", "don't|do not"),
+                w("nōlīte", "don't (to several)|don't|do not"),
+                w("timēre", "to fear|to be afraid"),
+                w("festīnā", "hurry!"),
+                w("dā", "give!"),
+                w("valēte", "goodbye (to several)|goodbye|farewell"),
+            ], [
+                d("___ timēre, puellae!", "don't (to several)", "Nōlīte|Nōlī|Nōn"),
+                d("___ mihi aquam!", "give!", "Dā|Dat|Dant"),
+                d("___, servī!", "hurry! (to several)", "Festīnāte|Festīnā|Festīnant"),
+            ], [
+                s("Nōlī timēre!", "do not be afraid|don't be afraid|do not fear|don't fear"),
+                s("Dā mihi aquam!|Aquam mihi dā!", "give me water|give me the water|give me some water"),
+                s("Valēte, amīcī!", "goodbye friends|farewell friends|bye friends"),
+            ]),
+        ]},
+    ]
+}

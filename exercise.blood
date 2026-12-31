@@ -11,6 +11,8 @@ pub enum Exercise {
     Pairs { left: Vec<str>, right: Vec<str>, answer: Vec<u64> },
     /// Put Latin words from a bank in order to translate an English sentence.
     Build { prompt: str, bank: Vec<str>, accepted: Vec<str> },
+    /// Fill the `___` gap in a Latin sentence: pick a form, or type it when `typed`.
+    Fill { sentence: str, hint: str, options: Vec<str>, answer: u64, typed: bool },
 }
 
 pub const LETTERS: str = "abcdefgh"
@@ -38,6 +40,7 @@ pub fn solution(e: Exercise) -> str {
             std.text.join(parts, ", ")
         }
         .Build { accepted, .. } => accepted.get_cloned(0) ?? "",
+        .Fill { sentence, options, answer, .. } => sentence.replace("___", options.get_cloned(answer) ?? ""),
     }
 }
 
@@ -90,6 +93,15 @@ pub fn check(e: Exercise, input: str) -> Verdict {
             if letter_picks(input) == answer { .Right } else { .Wrong }
         }
         .Build { bank, accepted, .. } => grade(from_bank(input, bank), accepted),
+        .Fill { options, answer, typed, .. } => {
+            let right = options.get_cloned(answer) ?? ""
+            if !typed {
+                if pick_number(input, options.len()) is .Some(i) {
+                    return if i == answer { .Right } else { .Wrong }
+                }
+            }
+            if normalize(input) == normalize(right) { .Right } else { .Wrong }
+        }
     }
 }
 
@@ -110,7 +122,10 @@ pub fn choose_for(word: Word, pool: Vec<Word>, mut rng: std.rand.Rng) -> Exercis
     let right = word.en.get_cloned(0) ?? ""
     let meanings: Vec<str> = []
     for p in pool {
-        meanings.push(p.en.get_cloned(0) ?? "")
+        let m = p.en.get_cloned(0) ?? ""
+        if !word.en.contains(m) {
+            meanings.push(m)
+        }
     }
     let options = sample_except(meanings, right, 3, mut rng)
     options.push(right.clone())
@@ -200,7 +215,32 @@ pub fn pairs(words: Vec<Word>, mut rng: std.rand.Rng) -> Exercise {
     .Pairs { left, right, answer }
 }
 
-/// The exercises of one lesson: meet each word, match pairs, write two words, then the sentences.
+/// Typing a drill's answer only works when no other form differs from it by macrons alone.
+pub fn can_type(drill: Drill) -> bool {
+    let right = normalize(drill.forms.get_cloned(0) ?? "")
+    for i in 1..drill.forms.len() {
+        if normalize(drill.forms[i]) == right {
+            return false
+        }
+    }
+    true
+}
+
+/// A grammar drill as an exercise; `typed` asks for the form instead of offering choices.
+pub fn fill(drill: Drill, typed: bool, mut rng: std.rand.Rng) -> Exercise {
+    let right = drill.forms.get_cloned(0) ?? ""
+    let options = drill.forms.clone()
+    rng.shuffle(mut options)
+    let answer: u64 = 0
+    for i in 0..options.len() {
+        if options[i] == right {
+            answer = i
+        }
+    }
+    .Fill { sentence: drill.sentence.clone(), hint: drill.hint.clone(), options, answer, typed: typed && can_type(drill) }
+}
+
+/// The exercises of one lesson: meet each word, match pairs, write two words, the drills, then the sentences.
 pub fn lesson_exercises(lesson: Lesson, pool: Vec<Word>, mut rng: std.rand.Rng) -> Vec<Exercise> {
     let out: Vec<Exercise> = []
     for wd in lesson.words {
@@ -211,6 +251,11 @@ pub fn lesson_exercises(lesson: Lesson, pool: Vec<Word>, mut rng: std.rand.Rng) 
     rng.shuffle(mut shuffled)
     for i in 0..std.num.min(2, shuffled.len()) {
         out.push(write_latin(shuffled[i]))
+    }
+    let k: u64 = 0
+    for dr in lesson.drills {
+        out.push(fill(dr, k % 2 == 1, mut rng))
+        k += 1
     }
     let n: u64 = 0
     for sn in lesson.sentences {
@@ -294,6 +339,56 @@ test "a lesson has a question per word plus pairs, writing and sentences" {
     let first = lessons[0]
     let ex = lesson_exercises(first, first.words, mut rng)
     assert ex.len() == first.words.len() + 1 + 2 + first.sentences.len()
+}
+
+test "a grammar lesson adds its drills, alternating choice and typing" {
+    let rng = std.rand.seeded(2)
+    let lessons = all_lessons(course())
+    let .Some(cases) = lessons.get_cloned(12) else { assert false; return }
+    assert cases.id == "7.1"
+    let ex = lesson_exercises(cases, cases.words, mut rng)
+    assert ex.len() == cases.words.len() + 1 + 2 + cases.drills.len() + cases.sentences.len()
+    let fills: Vec<bool> = []
+    for e in ex {
+        if e is .Fill { typed, .. } {
+            fills.push(typed)
+        }
+    }
+    assert fills.len() == 4 && !fills[0] && fills[1]
+}
+
+test "fill drills accept the number or the form, and typing needs the exact form" {
+    let dr = Drill { sentence: "Puella ___ portat.", hint: "the letter", forms: ["epistulam", "epistula", "epistulae"] }
+    let rng = std.rand.seeded(4)
+    let e = fill(dr, false, mut rng)
+    let .Fill { answer, .. } = e else { assert false; return }
+    assert check(e, "${answer + 1}") == .Right
+    assert check(e, "epistulam") == .Right
+    assert check(e, "epistula") == .Wrong
+    assert solution(e) == "Puella epistulam portat."
+    let typed = fill(dr, true, mut rng)
+    assert check(typed, "Epistulam") == .Right
+    assert check(typed, "epistulae") == .Wrong
+    assert check(typed, "1") == .Wrong
+}
+
+test "forms that differ only by a macron are never typed" {
+    let dr = Drill { sentence: "Nauta ex ___ venit.", hint: "the water", forms: ["aquā", "aquam", "aqua"] }
+    let rng = std.rand.seeded(1)
+    assert !can_type(dr)
+    let e = fill(dr, true, mut rng)
+    let .Fill { typed, .. } = e else { assert false; return }
+    assert !typed
+}
+
+test "choices never offer another meaning of the same word as a wrong answer" {
+    let word = Word { la: "ubi", en: ["where", "when"] }
+    let pool: Vec<Word> = [Word { la: "cum", en: ["when"] }, Word { la: "puer", en: ["boy"] }, Word { la: "vir", en: ["man"] }, Word { la: "canis", en: ["dog"] }]
+    for seed in 0..10u64 {
+        let rng = std.rand.seeded(seed)
+        let .Choose { options, .. } = choose_for(word, pool, mut rng) else { assert false; return }
+        assert !options.contains("when")
+    }
 }
 
 test "exercises round-trip through json" {

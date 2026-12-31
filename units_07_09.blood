@@ -1,0 +1,148 @@
+namespace learner
+
+/// Units 7-9: cases, the second declension and adjectives.
+pub fn units_07_09() -> Vec<Unit> {
+    [
+        Unit { title: "Cāsūs · The object", lessons: [
+            grammar("7.1", "Who does what to whom", """
+                Latin marks a word's job with its ending, not its position.
+                The subject (who acts) is in the nominative; the direct object (who is acted on) is in the accusative.
+                For nouns like puella, the accusative adds -m:
+                | | singular |
+                | nominative | puella |
+                | accusative | puellam |
+                Puella agricolam videt and Agricolam puella videt both mean: the girl sees the farmer.
+                """, [
+                w("rosa", "rose"),
+                w("epistula", "letter"),
+                w("silva", "forest|woods|wood"),
+                w("pecūnia", "money"),
+                w("videt", "sees|is seeing"),
+                w("portat", "carries|is carrying"),
+            ], [
+                d("Puella ___ portat.", "the letter", "epistulam|epistula|epistulae"),
+                d("___ rosam amat.", "the girl", "Puella|Puellam|Puellae"),
+                d("Fēmina ___ videt.", "the road", "viam|via|viae"),
+                d("Nauta ___ vocat.", "the farmer", "agricolam|agricola|agricolae"),
+            ], [
+                s("Puella rosam portat.|Rosam puella portat.", "the girl carries a rose|the girl is carrying a rose|the girl carries the rose"),
+                s("Agricola silvam videt.|Silvam agricola videt.", "the farmer sees the forest|the farmer sees a forest|the farmer sees the woods"),
+                s("Nauta pecūniam amat.|Pecūniam nauta amat.", "the sailor loves money|the sailor likes money"),
+            ]),
+            grammar("7.2", "More than one", """
+                In the plural, these nouns end in -ae as subjects and -ās as objects.
+                A plural subject takes a plural verb: -t becomes -nt.
+                | | singular | plural |
+                | nominative | puella | puellae |
+                | accusative | puellam | puellās |
+                | verb | cantat | cantant |
+                """, [
+                w("stella", "star"),
+                w("fābula", "story|tale"),
+                w("īnsula", "island"),
+                w("narrat", "tells|is telling"),
+                w("spectat", "watches|looks at|is watching"),
+                w("narrant", "they tell|tell|are telling"),
+            ], [
+                d("Puella ___ narrat.", "stories", "fābulās|fābulae|fābulam"),
+                d("___ cantant.", "the girls", "Puellae|Puellās|Puella"),
+                d("Nauta ___ videt.", "the islands", "īnsulās|īnsulae|īnsulam"),
+            ], [
+                s("Puellae fābulās narrant.|Fābulās puellae narrant.", "the girls tell stories|the girls are telling stories"),
+                s("Nautae īnsulās spectant.|Īnsulās nautae spectant.", "the sailors look at the islands|the sailors watch the islands|the sailors are looking at the islands|the sailors are watching the islands"),
+                s("Agricola stellās spectat.|Stellās agricola spectat.", "the farmer looks at the stars|the farmer watches the stars|the farmer is looking at the stars"),
+            ]),
+        ]},
+        Unit { title: "Secunda dēclīnātiō · Second declension", lessons: [
+            grammar("8.1", "Masters and slaves", """
+                Second-declension nouns like dominus end in -us as subjects and -um as objects.
+                | | singular | plural |
+                | nominative | dominus | dominī |
+                | accusative | dominum | dominōs |
+                Puer and magister are second declension too: puerum, magistrum.
+                """, [
+                w("dominus", "master|lord"),
+                w("servus", "slave|servant"),
+                w("hortus", "garden"),
+                w("discipulus", "student|pupil"),
+                w("magister", "teacher|master"),
+                w("docet", "teaches|is teaching"),
+            ], [
+                d("Dominus ___ vocat.", "the slave", "servum|servus|servī"),
+                d("Magister ___ docet.", "the students", "discipulōs|discipulī|discipulum"),
+                d("___ in hortō labōrant.", "the slaves", "Servī|Servōs|Servum"),
+            ], [
+                s("Dominus servum vocat.|Servum dominus vocat.", "the master calls the slave|the master calls the servant|the master is calling the slave|the master is calling the servant"),
+                s("Magister discipulōs docet.|Discipulōs magister docet.", "the teacher teaches the students|the teacher teaches the pupils|the teacher is teaching the students"),
+                s("Servī in hortō labōrant.|In hortō servī labōrant.", "the slaves work in the garden|the servants work in the garden|the slaves are working in the garden"),
+            ]),
+            grammar("8.2", "Gifts and towns", """
+                Neuter nouns like dōnum use the same ending for subject and object: -um in the singular, -a in the plural.
+                | | singular | plural |
+                | nominative | dōnum | dōna |
+                | accusative | dōnum | dōna |
+                Watch out: dōna is plural, not a first-declension singular.
+                """, [
+                w("dōnum", "gift|present"),
+                w("oppidum", "town"),
+                w("verbum", "word"),
+                w("bellum", "war"),
+                w("dat", "gives|is giving"),
+                w("habet", "has|is having"),
+            ], [
+                d("Oppidum est ___.", "small", "parvum|parvus|parva"),
+                d("Puer ___ habet.", "gifts", "dōna|dōnum|dōnīs"),
+                d("___ est magnum.", "the town", "Oppidum|Oppida|Oppidī"),
+            ], [
+                s("Puella dōnum habet.|Dōnum puella habet.", "the girl has a gift|the girl has a present|the girl has the gift"),
+                s("Oppidum est parvum.|Oppidum parvum est.", "the town is small|the town is little"),
+                s("Fēmina bellum nōn amat.|Bellum fēmina nōn amat.", "the woman does not love war|the woman doesn't love war|the woman does not like war|the woman doesn't like war"),
+            ]),
+        ]},
+        Unit { title: "Adiectīva · Adjectives", lessons: [
+            grammar("9.1", "Happy, angry, beautiful", """
+                An adjective takes the gender, number and case of its noun.
+                Most adjectives have three sets of endings, like bonus, bona, bonum:
+                | masculine | feminine | neuter |
+                | servus laetus | puella laeta | dōnum novum |
+                Some, like pulcher, drop the -e-: pulcher, pulchra, pulchrum.
+                """, [
+                w("novus", "new"),
+                w("antīquus", "ancient|old"),
+                w("laetus", "happy|glad"),
+                w("īrātus", "angry"),
+                w("pulcher", "beautiful|pretty|handsome"),
+                w("altus", "high|deep|tall"),
+            ], [
+                d("Servus est ___.", "happy", "laetus|laeta|laetum"),
+                d("Rosa est ___.", "beautiful", "pulchra|pulcher|pulchrum"),
+                d("Oppidum ___ est magnum.", "new", "novum|novus|nova"),
+            ], [
+                s("Puella est laeta.|Puella laeta est.", "the girl is happy|the girl is glad"),
+                s("Dominus est īrātus.|Dominus īrātus est.", "the master is angry|the lord is angry"),
+                s("Templum antīquum est pulchrum.|Templum antīquum pulchrum est.", "the ancient temple is beautiful|the old temple is beautiful"),
+            ]),
+            grammar("9.2", "Many and strong", """
+                Plural adjectives agree too: -ī (masculine), -ae (feminine), -a (neuter).
+                | masculine | feminine | neuter |
+                | servī fessī | puellae fessae | oppida magna |
+                An adjective that agrees with a first-declension masculine noun like nauta still takes masculine endings: nautae validī.
+                """, [
+                w("multus", "many|much"),
+                w("malus", "bad|evil"),
+                w("miser", "wretched|unhappy|miserable"),
+                w("clārus", "famous|bright|clear"),
+                w("fessus", "tired|weary"),
+                w("validus", "strong"),
+            ], [
+                d("Puellae sunt ___.", "tired", "fessae|fessī|fessa"),
+                d("___ servī labōrant.", "many", "Multī|Multae|Multōs"),
+                d("Equī sunt ___.", "strong", "validī|validae|validus"),
+            ], [
+                s("Multī servī sunt fessī.|Multī servī fessī sunt.", "many slaves are tired|many servants are tired"),
+                s("Nautae sunt validī.|Nautae validī sunt.", "the sailors are strong"),
+                s("Fēmina clāra fābulās narrat.|Fēmina clāra narrat fābulās.", "the famous woman tells stories|the famous woman is telling stories"),
+            ]),
+        ]},
+    ]
+}

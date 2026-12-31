@@ -57,7 +57,7 @@ function loadProgress() {
   const saved = localStorage.getItem(STORAGE_KEY)
   if (saved) {
     try {
-      return JSON.parse(saved)
+      return { ...state.engine.newProgress(), ...JSON.parse(saved) }
     } catch {
       localStorage.removeItem(STORAGE_KEY)
     }
@@ -99,7 +99,7 @@ function renderHome() {
           class: `lesson ${lesson.state}`,
           disabled: lesson.state === 'locked',
           'aria-label': `Lesson ${lesson.id}: ${lesson.title} (${lesson.state})`,
-          onclick: () => startLesson(lesson.id),
+          onclick: () => startLesson(lesson.id, lesson),
         },
         h('span', { class: 'medal' }, medal),
         h('span', { class: 'info' }, h('strong', {}, lesson.title), h('span', {}, lesson.words.join(' · '))))
@@ -115,24 +115,71 @@ function renderHome() {
     h('section', { class: 'goal' },
       h('div', { class: 'goal-head' }, h('strong', {}, 'Daily goal'), h('span', {}, goalText)),
       progressBar(goalFraction)),
-    outline.weak > 0
+    outline.practice > 0
       ? h('button', { class: 'review', onclick: () => startLesson('review') },
-        h('span', {}, `Review ${outline.weak} word${outline.weak === 1 ? '' : 's'} you missed`), h('span', {}, '→'))
+        h('span', {}, `Practice ${outline.practice} word${outline.practice === 1 ? '' : 's'}`), h('span', {}, '→'))
       : null,
     units,
     h('footer', { class: 'footer' }, 'Learner keeps your progress on this device. Lesson logic runs in WebAssembly, written in Blood.'),
   )
 }
 
-function startLesson(id) {
+/**
+ * Start lesson `id`; a lesson with a grammar tip shows it first.
+ * @param {string} id
+ * @param {{ title: string, tip: string }} [card]
+ */
+function startLesson(id, card) {
   const seed = Math.floor(Math.random() * 2 ** 31)
   try {
-    state.session = state.engine.start({ progress: state.progress, lesson: id, seed })
+    state.session = state.engine.start({ progress: state.progress, lesson: id, seed, today: today() })
   } catch (error) {
     alert(`That lesson isn't available yet (${error.message}).`)
     return
   }
+  if (card?.tip) {
+    renderTip(card)
+    return
+  }
   nextExercise()
+}
+
+/** Tip text: plain lines become paragraphs, lines starting with `|` become table rows. */
+function tipBody(tip) {
+  const blocks = []
+  let rows = null
+  for (const raw of tip.split('\n')) {
+    const line = raw.trim()
+    if (!line) {
+      continue
+    }
+    if (line.startsWith('|')) {
+      if (!rows) {
+        rows = h('tbody')
+        blocks.push(h('table', { class: 'tip-table' }, rows))
+      }
+      const cells = line.split('|').slice(1, -1).map((cell) => cell.trim())
+      rows.append(h('tr', {}, cells.map((cell) => h('td', {}, cell))))
+    } else {
+      rows = null
+      blocks.push(h('p', {}, line))
+    }
+  }
+  return blocks
+}
+
+function renderTip(card) {
+  show(
+    h('header', { class: 'lesson-top' },
+      h('button', { class: 'close', 'aria-label': 'Leave lesson', onclick: () => { state.session = null; renderHome() } }, '✕'),
+      h('span', { class: 'kind' }, `Lesson ${card.id}`)),
+    h('section', { class: 'tip' },
+      h('div', { class: 'kind' }, 'Grammar tip'),
+      h('h2', { class: 'prompt' }, card.title),
+      tipBody(card.tip)),
+    h('footer', { class: 'dock' }, h('button', { class: 'primary', id: 'continue', onclick: nextExercise }, 'Start lesson')),
+  )
+  document.getElementById('continue')?.focus()
 }
 
 function nextExercise() {
@@ -285,6 +332,9 @@ function exerciseView(ex) {
   if (ex.kind === 'Choose') {
     return choiceView(ex)
   }
+  if (ex.kind === 'Fill') {
+    return ex.typed ? writeView(ex) : choiceView(ex)
+  }
   if (ex.kind === 'Pairs') {
     return pairsView(ex)
   }
@@ -298,12 +348,19 @@ function promptOf(ex) {
   if (ex.kind === 'Pairs') {
     return 'Match each Latin word with its meaning.'
   }
+  if (ex.kind === 'Fill') {
+    const [before, after] = ex.sentence.split('___')
+    return [before, h('span', { class: 'gap' }, '\u00a0?\u00a0'), after, h('small', { class: 'gap-hint' }, ex.hint)]
+  }
   return ex.prompt
 }
 
 function kindLabel(ex) {
   if (ex.kind === 'Write') {
     return ex.english ? 'Translate' : 'Write in Latin'
+  }
+  if (ex.kind === 'Fill') {
+    return ex.typed ? 'Type the missing word' : 'Choose the right form'
   }
   return KIND_LABELS[ex.kind]
 }
@@ -410,7 +467,7 @@ document.addEventListener('keydown', (event) => {
     }
     return
   }
-  if (!state.reply && ex?.kind === 'Choose' && /^[1-9]$/.test(event.key) && Number(event.key) <= ex.options.length) {
+  if (!state.reply && (ex?.kind === 'Choose' || (ex?.kind === 'Fill' && !ex.typed)) && /^[1-9]$/.test(event.key) && Number(event.key) <= ex.options.length) {
     setInput(event.key)
     renderLesson()
   }

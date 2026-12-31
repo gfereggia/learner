@@ -1,0 +1,147 @@
+namespace learner
+
+/// Units 13-15: prepositions, numbers and the third declension.
+pub fn units_13_15() -> Vec<Unit> {
+    [
+        Unit { title: "Praepositiōnēs · Prepositions", lessons: [
+            grammar("13.1", "With and without", """
+                Some prepositions take the ablative case: cum, sine, ex, ab, dē, sub, and in meaning "in, on".
+                The ablative ends in a long vowel in the singular and -īs in the plural:
+                | | singular | plural |
+                | puella | cum puellā | cum puellīs |
+                | amīcus | cum amīcō | cum amīcīs |
+                | bellum | dē bellō | dē bellīs |
+                """, [
+                w("cum", "with"),
+                w("sine", "without"),
+                w("ex", "out of|from"),
+                w("ab", "away from|from|by"),
+                w("dē", "about|down from|concerning"),
+                w("sub", "under|beneath"),
+            ], [
+                d("Puer cum ___ ambulat.", "a friend", "amīcō|amīcum|amīcus"),
+                d("Nauta ex ___ venit.", "the water", "aquā|aquam|aqua"),
+                d("Magister dē ___ narrat.", "the war", "bellō|bellum|bella"),
+            ], [
+                s("Puella cum amīcā ambulat.|Cum amīcā puella ambulat.", "the girl walks with a friend|the girl walks with her friend|the girl is walking with a friend|the girl is walking with her friend"),
+                s("Servus ex hortō venit.|Ex hortō servus venit.", "the slave comes out of the garden|the slave comes from the garden|the servant comes out of the garden|the servant comes from the garden"),
+                s("Sine aquā vīvere nōn possumus.|Sine aquā nōn possumus vīvere.", "we cannot live without water|we can't live without water|without water we cannot live"),
+            ]),
+            grammar("13.2", "To and through", """
+                Other prepositions take the accusative: ad, per, prope, ante, post.
+                In changes meaning with its case:
+                | in hortō (ablative) | in the garden: where something is |
+                | in hortum (accusative) | into the garden: where something goes |
+                """, [
+                w("ad", "to|toward|towards"),
+                w("per", "through|across"),
+                w("prope", "near"),
+                w("ante", "in front of|before"),
+                w("post", "behind|after"),
+                w("nāvigat", "sails|is sailing"),
+            ], [
+                d("Puellae ad ___ ambulant.", "the island", "īnsulam|īnsulā|īnsula"),
+                d("Canis in ___ currit.", "into the garden", "hortum|hortō|hortus"),
+                d("Servī in ___ labōrant.", "in the garden", "hortō|hortum|hortī"),
+            ], [
+                s("Ad oppidum ambulāmus.|Ambulāmus ad oppidum.", "we walk to the town|we are walking to the town|we walk toward the town"),
+                s("Equus in silvam currit.|In silvam equus currit.", "the horse runs into the forest|the horse is running into the forest|the horse runs into the woods"),
+                s("Nauta ad īnsulam nāvigat.|Ad īnsulam nauta nāvigat.", "the sailor sails to the island|the sailor is sailing to the island|the sailor sails toward the island"),
+            ]),
+        ]},
+        Unit { title: "Numerī · Numbers", lessons: [
+            grammar("14.1", "One to five, and ten", """
+                Ūnus, duo and trēs change their endings; numbers from four to a hundred do not.
+                | 1 | ūnus | 4 | quattuor |
+                | 2 | duo | 5 | quīnque |
+                | 3 | trēs | 10 | decem |
+                Roman numerals: I, II, III, IV, V, X.
+                """, [
+                w("ūnus", "one"),
+                w("duo", "two"),
+                w("trēs", "three"),
+                w("quattuor", "four"),
+                w("quīnque", "five"),
+                w("decem", "ten"),
+            ], [
+                d("Puer ___ rosās portat.", "three", "trēs|duo|decem"),
+                d("___ servī labōrant.", "five", "Quīnque|Quattuor|Decem"),
+                d("Equī sunt ___.", "four", "quattuor|quīnque|trēs"),
+            ], [
+                s("Duo canēs currunt.|Currunt duo canēs.", "two dogs run|two dogs are running"),
+                s("Trēs puellae cantant.|Cantant trēs puellae.", "three girls sing|three girls are singing"),
+                s("Quīnque equōs habeō.|Habeō quīnque equōs.", "I have five horses"),
+            ]),
+            grammar("14.2", "Up to a thousand", """
+                | 6 | sex | 9 | novem |
+                | 7 | septem | 100 | centum |
+                | 8 | octō | 1000 | mīlle |
+                Roman numerals: VI, VII, VIII, IX, C (centum), M (mīlle).
+                Et means "and", so octō et duo sunt decem: eight and two are ten.
+                """, [
+                w("sex", "six"),
+                w("septem", "seven"),
+                w("octō", "eight"),
+                w("novem", "nine"),
+                w("centum", "hundred|a hundred|one hundred"),
+                w("mīlle", "thousand|a thousand|one thousand"),
+            ], [
+                d("Octō et duo sunt ___.", "8 + 2", "decem|novem|septem"),
+                d("Sex et trēs sunt ___.", "6 + 3", "novem|octō|decem"),
+                d("Quīnque et duo sunt ___.", "5 + 2", "septem|sex|octō"),
+            ], [
+                s("Septem stellās videō.|Videō septem stellās.", "I see seven stars|I can see seven stars"),
+                s("Centum servī labōrant.|Labōrant centum servī.", "a hundred slaves work|one hundred slaves work|a hundred slaves are working|a hundred servants work"),
+                s("Rōma mīlle viās habet.|Rōma habet mīlle viās.", "Rome has a thousand roads|Rome has a thousand streets|Rome has one thousand roads"),
+            ]),
+        ]},
+        Unit { title: "Tertia dēclīnātiō · Third declension", lessons: [
+            grammar("15.1", "Kings and soldiers", """
+                Third-declension nouns have many subject forms, but their other endings are regular.
+                Learn the accusative to find the stem: rēx, rēgem (king); mīles, mīlitem (soldier).
+                | | singular | plural |
+                | nominative | rēx | rēgēs |
+                | accusative | rēgem | rēgēs |
+                Neuter nouns like mare keep one form as subject and object: mare (sea).
+                """, [
+                w("rēx", "king"),
+                w("mīles", "soldier"),
+                w("homō", "person|human|human being"),
+                w("mōns", "mountain|hill"),
+                w("mare", "sea"),
+                w("lūx", "light|daylight"),
+            ], [
+                d("Rēx ___ laudat.", "the soldier", "mīlitem|mīles|mīlitēs"),
+                d("___ in viā ambulat.", "the king", "Rēx|Rēgem|Rēgēs"),
+                d("Fēmina ___ videt.", "the mountains", "montēs|montem|mōns"),
+            ], [
+                s("Rēx mīlitēs vocat.|Mīlitēs rēx vocat.", "the king calls the soldiers|the king is calling the soldiers"),
+                s("Mīlitēs montem vident.|Montem mīlitēs vident.", "the soldiers see the mountain|the soldiers see a mountain|the soldiers see the hill"),
+                s("Mare est magnum.|Mare magnum est.", "the sea is big|the sea is great|the sea is large"),
+            ]),
+            grammar("15.2", "Peace and freedom", """
+                More third-declension nouns, with the accusative that shows the stem:
+                | lībertās | lībertātem | freedom |
+                | pāx | pācem | peace |
+                | vōx | vōcem | voice |
+                | nox | noctem | night |
+                | sōl | sōlem | sun |
+                """, [
+                w("lībertās", "freedom|liberty"),
+                w("pāx", "peace"),
+                w("vōx", "voice"),
+                w("nox", "night"),
+                w("sōl", "sun"),
+                w("Rōmānus", "Roman|a Roman"),
+            ], [
+                d("Mīlitēs ___ amant.", "peace", "pācem|pāx|pācēs"),
+                d("___ est clārus.", "the sun", "Sōl|Sōlem|Sōlēs"),
+                d("Rōmānī ___ amant.", "freedom", "lībertātem|lībertās|lībertātēs"),
+            ], [
+                s("Pācem amāmus.|Amāmus pācem.", "we love peace|we like peace"),
+                s("Nox est longa.|Nox longa est.", "the night is long"),
+                s("Sōl est clārus.|Sōl clārus est.", "the sun is bright|the sun is clear"),
+            ]),
+        ]},
+    ]
+}

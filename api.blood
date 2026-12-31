@@ -5,7 +5,7 @@ namespace learner
 // so the caller retries with a bigger buffer when the length exceeds what it gave.
 
 @derive(std.Json)
-pub struct LessonCard { pub id: str, pub title: str, pub state: str, pub words: Vec<str> }
+pub struct LessonCard { pub id: str, pub title: str, pub state: str, pub words: Vec<str>, pub tip: str }
 
 @derive(std.Json)
 pub struct UnitCard { pub title: str, pub lessons: Vec<LessonCard> }
@@ -18,7 +18,7 @@ pub struct Outline {
     pub best_streak: u64,
     pub xp_today: u64,
     pub goal: u64,
-    pub weak: u64,
+    pub practice: u64,
     pub hearts: u64,
 }
 
@@ -26,7 +26,7 @@ pub struct Outline {
 pub struct OutlineRequest { pub progress: Progress, pub today: i64 }
 
 @derive(std.Json)
-pub struct StartRequest { pub progress: Progress, pub lesson: str, pub seed: u64 }
+pub struct StartRequest { pub progress: Progress, pub lesson: str, pub seed: u64, pub today: i64 }
 
 @derive(std.Json)
 pub struct AnswerRequest { pub session: Session, pub input: str }
@@ -63,7 +63,7 @@ pub fn outline(req: OutlineRequest) -> Outline {
             for wd in l.words {
                 words.push(wd.la.clone())
             }
-            cards.push(LessonCard { id: l.id.clone(), title: l.title.clone(), state, words })
+            cards.push(LessonCard { id: l.id.clone(), title: l.title.clone(), state, words, tip: l.tip.clone() })
             i += 1
         }
         units.push(UnitCard { title: u.title.clone(), lessons: cards })
@@ -75,7 +75,7 @@ pub fn outline(req: OutlineRequest) -> Outline {
         best_streak: p.best_streak,
         xp_today: xp_on(p, req.today),
         goal: DAILY_GOAL,
-        weak: p.weak.len(),
+        practice: practice_words(p, req.today).len(),
         hearts: MAX_HEARTS,
     }
 }
@@ -132,7 +132,7 @@ pub fn start_text(input: str) -> str {
     let req: StartRequest = std.json.decode(input) catch {
         std.json.Bad { .. } => return error_json("bad start request"),
     }
-    let .Some(s) = plan(req.progress, req.lesson, req.seed) else { return error_json("locked") }
+    let .Some(s) = plan(req.progress, req.lesson, req.seed, req.today) else { return error_json("locked") }
     std.json.encode(s)
 }
 
@@ -186,7 +186,7 @@ test "the json api plays a lesson from start to finish" {
     let progress = new_text()
     let map = outline_text("{\"progress\":${progress},\"today\":20}")
     assert map.contains("\"state\":\"open\"") && map.contains("\"state\":\"locked\"")
-    let session = start_text("{\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":7}")
+    let session = start_text("{\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":7,\"today\":20}")
     assert !session.contains("error")
     let s: Session = std.json.decode(session)?
     while !finished(s) {
@@ -202,7 +202,7 @@ test "the json api plays a lesson from start to finish" {
 
 test "locked lessons and bad requests answer with an error" {
     let progress = new_text()
-    assert start_text("{\"progress\":${progress},\"lesson\":\"6.2\",\"seed\":1}").contains("locked")
+    assert start_text("{\"progress\":${progress},\"lesson\":\"6.2\",\"seed\":1,\"today\":20}").contains("locked")
     assert outline_text("nonsense").contains("error")
 }
 

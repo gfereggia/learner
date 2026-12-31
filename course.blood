@@ -6,7 +6,11 @@ pub struct Word { pub la: str, pub en: Vec<str> }
 /// A Latin sentence: accepted Latin word orders (first is shown) and accepted English translations.
 pub struct Sentence { pub la: Vec<str>, pub en: Vec<str> }
 
-pub struct Lesson { pub id: str, pub title: str, pub words: Vec<Word>, pub sentences: Vec<Sentence> }
+/// A grammar drill: a Latin sentence with a `___` gap, an English hint, and forms (the first is right).
+pub struct Drill { pub sentence: str, pub hint: str, pub forms: Vec<str> }
+
+/// `tip` is shown before the lesson starts ("" for none); lines starting with `|` form a table.
+pub struct Lesson { pub id: str, pub title: str, pub tip: str, pub words: Vec<Word>, pub sentences: Vec<Sentence>, pub drills: Vec<Drill> }
 
 pub struct Unit { pub title: str, pub lessons: Vec<Lesson> }
 
@@ -20,12 +24,34 @@ priv fn s(la: str, en: str) -> Sentence {
     Sentence { la: la.split("|"), en: en.split("|") }
 }
 
+/// `d("Puella ___ portat.", "the letter", "epistulam|epistula|epistulae")`: the first form is right.
+priv fn d(sentence: str, hint: str, forms: str) -> Drill {
+    Drill { sentence: sentence.clone(), hint: hint.clone(), forms: forms.split("|") }
+}
+
+/// A vocabulary lesson with no tip and no drills.
 priv fn lesson(id: str, title: str, move words: Vec<Word>, move sentences: Vec<Sentence>) -> Lesson {
-    Lesson { id: id.clone(), title: title.clone(), words, sentences }
+    Lesson { id: id.clone(), title: title.clone(), tip: "", words, sentences, drills: [] }
+}
+
+/// A grammar lesson: a tip first, then words, drills and sentences.
+priv fn grammar(id: str, title: str, tip: str, move words: Vec<Word>, move drills: Vec<Drill>, move sentences: Vec<Sentence>) -> Lesson {
+    Lesson { id: id.clone(), title: title.clone(), tip: tip.clone(), words, sentences, drills }
 }
 
 /// The whole course, in the order lessons unlock.
 pub fn course() -> Vec<Unit> {
+    let units = intro_units()
+    for part in [units_07_09(), units_10_12(), units_13_15(), units_16_18()] {
+        for u in part {
+            units.push(u.clone())
+        }
+    }
+    units
+}
+
+/// Units 1-6: first words and phrases.
+priv fn intro_units() -> Vec<Unit> {
     [
         Unit { title: "Salūtātiō · Greetings", lessons: [
             lesson("1.1", "Hello and goodbye", [
@@ -200,13 +226,39 @@ pub fn all_lessons(units: Vec<Unit>) -> Vec<Lesson> {
 
 test "every lesson has words and sentences, ids are unique" {
     let lessons = all_lessons(course())
-    assert lessons.len() == 12
+    assert lessons.len() == 36
     let ids: Set<str> = Set.new()
     for l in lessons {
         assert l.words.len() >= 6 && l.sentences.len() >= 3
         assert ids.insert(l.id.clone())
         for wd in l.words {
             assert !wd.en.is_empty()
+        }
+    }
+}
+
+test "latin words and their shown meanings are unique across the course" {
+    let latin: Set<str> = Set.new()
+    let shown: Set<str> = Set.new()
+    for l in all_lessons(course()) {
+        for wd in l.words {
+            assert latin.insert(wd.la.clone())
+            assert shown.insert(wd.en.get_cloned(0) ?? "")
+        }
+    }
+}
+
+test "every drill has a gap, a hint and three distinct forms (macrons count)" {
+    for l in all_lessons(course()) {
+        if !l.drills.is_empty() {
+            assert !l.tip.is_empty() && l.drills.len() >= 3
+        }
+        for dr in l.drills {
+            assert dr.sentence.contains("___") && !dr.hint.is_empty() && dr.forms.len() == 3
+            let flat: Set<str> = Set.new()
+            for f in dr.forms {
+                assert flat.insert(f.clone())
+            }
         }
     }
 }

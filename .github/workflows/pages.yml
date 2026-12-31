@@ -34,10 +34,6 @@ jobs:
           sh install.sh --version "$BLOOD_VERSION"
           echo "$HOME/.blood/bin" >> "$GITHUB_PATH"
 
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
       - name: Test and build
         run: tools/build.sh "${GITHUB_SHA::8}"
 
