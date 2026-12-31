@@ -1,0 +1,435 @@
+import { createEngine, currentExercise } from './engine.js'
+
+const STORAGE_KEY = 'learner.progress.v1'
+const LETTERS = 'abcdefgh'
+const KIND_LABELS = {
+  Choose: 'Pick the meaning',
+  Pairs: 'Match the pairs',
+  Build: 'Build the sentence',
+}
+
+const app = document.getElementById('app')
+
+/** @type {{ engine: any, progress: any, session: any, reply: any, input: string, pairs: any, built: number[], result: any }} */
+const state = {
+  engine: null,
+  progress: null,
+  session: null,
+  reply: null,
+  input: '',
+  pairs: null,
+  built: [],
+  result: null,
+}
+
+/**
+ * Build an element: `h('button', { class: 'x', onclick }, 'text', child)`.
+ * @param {string} tag
+ * @param {Record<string, any>} [props]
+ * @param {...any} children
+ */
+function h(tag, props = {}, ...children) {
+  const el = document.createElement(tag)
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith('on')) {
+      el.addEventListener(key.slice(2), value)
+    } else if (value === true) {
+      el.setAttribute(key, '')
+    } else if (value !== false && value != null) {
+      el.setAttribute(key, value)
+    }
+  }
+  for (const child of children.flat(Infinity)) {
+    if (child != null && child !== false) {
+      el.append(child instanceof Node ? child : document.createTextNode(String(child)))
+    }
+  }
+  return el
+}
+
+/** Local calendar day number, so streaks follow the learner's own midnight. */
+function today() {
+  const now = new Date()
+  return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000)
+}
+
+function loadProgress() {
+  const saved = localStorage.getItem(STORAGE_KEY)
+  if (saved) {
+    try {
+      return JSON.parse(saved)
+    } catch {
+      localStorage.removeItem(STORAGE_KEY)
+    }
+  }
+  return state.engine.newProgress()
+}
+
+function saveProgress() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress))
+}
+
+function show(...nodes) {
+  app.replaceChildren(...nodes.flat(Infinity).filter((node) => node != null && node !== false))
+  window.scrollTo(0, 0)
+}
+
+function progressBar(fraction) {
+  return h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(fraction * 100) },
+    h('span', { style: `width:${Math.min(100, fraction * 100)}%` }))
+}
+
+function renderHome() {
+  const outline = state.engine.outline({ progress: state.progress, today: today() })
+  const goalFraction = outline.xp_today / outline.goal
+  const goalText = outline.xp_today >= outline.goal ? 'Goal reached. Optime!' : `${outline.xp_today} / ${outline.goal} XP`
+
+  const units = outline.units.map((unit, u) => {
+    const [latin, english] = unit.title.split(' · ')
+    return h('section', { class: 'unit' },
+      h('header', { class: 'unit-head' }, h('small', {}, `Unit ${u + 1} · ${english ?? ''}`), h('h2', {}, latin)),
+      h('div', { class: 'lessons' }, unit.lessons.map((lesson) => {
+        let medal = lesson.id
+        if (lesson.state === 'done') {
+          medal = '✓'
+        } else if (lesson.state === 'locked') {
+          medal = '🔒'
+        }
+        return h('button', {
+          class: `lesson ${lesson.state}`,
+          disabled: lesson.state === 'locked',
+          'aria-label': `Lesson ${lesson.id}: ${lesson.title} (${lesson.state})`,
+          onclick: () => startLesson(lesson.id),
+        },
+        h('span', { class: 'medal' }, medal),
+        h('span', { class: 'info' }, h('strong', {}, lesson.title), h('span', {}, lesson.words.join(' · '))))
+      })))
+  })
+
+  show(
+    h('header', { class: 'top' },
+      h('div', { class: 'brand' }, h('img', { src: 'icons/icon.svg', alt: '' }), h('h1', {}, 'Learner')),
+      h('div', { class: 'stats' },
+        h('span', { class: 'stat', title: `Day streak (best ${outline.best_streak})` }, '🔥 ', outline.streak),
+        h('span', { class: 'stat', title: 'Total XP' }, '★ ', outline.xp))),
+    h('section', { class: 'goal' },
+      h('div', { class: 'goal-head' }, h('strong', {}, 'Daily goal'), h('span', {}, goalText)),
+      progressBar(goalFraction)),
+    outline.weak > 0
+      ? h('button', { class: 'review', onclick: () => startLesson('review') },
+        h('span', {}, `Review ${outline.weak} word${outline.weak === 1 ? '' : 's'} you missed`), h('span', {}, '→'))
+      : null,
+    units,
+    h('footer', { class: 'footer' }, 'Learner keeps your progress on this device. Lesson logic runs in WebAssembly, written in Blood.'),
+  )
+}
+
+function startLesson(id) {
+  const seed = Math.floor(Math.random() * 2 ** 31)
+  try {
+    state.session = state.engine.start({ progress: state.progress, lesson: id, seed })
+  } catch (error) {
+    alert(`That lesson isn't available yet (${error.message}).`)
+    return
+  }
+  nextExercise()
+}
+
+function nextExercise() {
+  state.reply = null
+  state.input = ''
+  state.pairs = null
+  state.built = []
+  renderLesson()
+}
+
+function quitLesson() {
+  if (confirm('Leave this lesson? Your answers in it will be lost.')) {
+    state.session = null
+    renderHome()
+  }
+}
+
+function hearts(n) {
+  return '♥'.repeat(n) + '♡'.repeat(Math.max(0, 3 - n))
+}
+
+function setInput(value) {
+  state.input = value
+  const check = document.getElementById('check')
+  if (check) {
+    check.disabled = value.trim() === ''
+  }
+}
+
+function choiceView(ex) {
+  return h('div', { class: 'options', role: 'radiogroup' }, ex.options.map((option, i) =>
+    h('button', {
+      class: `option${state.input === String(i + 1) ? ' selected' : ''}`,
+      role: 'radio',
+      'aria-checked': state.input === String(i + 1),
+      disabled: !!state.reply,
+      onclick: () => {
+        setInput(String(i + 1))
+        renderLesson()
+      },
+    }, h('span', { class: 'num' }, i + 1), option)))
+}
+
+function writeView(ex) {
+  const area = h('textarea', {
+    class: 'answer-input',
+    id: 'answer',
+    rows: 3,
+    autocapitalize: 'off',
+    autocomplete: 'off',
+    spellcheck: 'false',
+    placeholder: ex.english ? 'Type it in English' : 'Type it in Latin',
+    disabled: !!state.reply,
+    oninput: (event) => setInput(event.target.value),
+    onkeydown: (event) => {
+      if (event.key === 'Enter' && !event.shiftKey) {
+        event.preventDefault()
+        document.getElementById('check')?.click()
+      }
+    },
+  })
+  area.value = state.input
+  queueMicrotask(() => {
+    if (!state.reply) {
+      area.focus()
+    }
+  })
+  return [area, ex.english ? null : h('p', { class: 'hint' }, 'Macrons (ā, ē, ī…) are optional.')]
+}
+
+function pairsView(ex) {
+  if (!state.pairs) {
+    state.pairs = { selected: null, match: new Array(ex.left.length).fill(null) }
+  }
+  const p = state.pairs
+  const updateInput = () => {
+    const complete = p.match.every((m) => m !== null)
+    setInput(complete ? p.match.map((m) => LETTERS[m]).join('') : '')
+    renderLesson()
+  }
+  const left = ex.left.map((word, i) => {
+    const matched = p.match[i] !== null
+    return h('button', {
+      class: `pair latin${p.selected === i ? ' selected' : ''}${matched ? ' matched' : ''}`,
+      disabled: !!state.reply,
+      onclick: () => {
+        if (matched) {
+          p.match[i] = null
+          p.selected = i
+        } else {
+          p.selected = i
+        }
+        updateInput()
+      },
+    }, word, matched ? h('span', { class: 'tag' }, ex.right[p.match[i]]) : null)
+  })
+  const right = ex.right.map((meaning, j) => {
+    const owner = p.match.indexOf(j)
+    return h('button', {
+      class: `pair${owner >= 0 ? ' matched' : ''}`,
+      disabled: !!state.reply || owner >= 0,
+      onclick: () => {
+        if (p.selected === null) {
+          return
+        }
+        p.match[p.selected] = j
+        p.selected = p.match.findIndex((m) => m === null)
+        if (p.selected < 0) {
+          p.selected = null
+        }
+        updateInput()
+      },
+    }, meaning)
+  })
+  if (p.selected === null && p.match.every((m) => m === null)) {
+    p.selected = 0
+    left[0].classList.add('selected')
+  }
+  return [h('div', { class: 'pairs' }, left.flatMap((cell, i) => [cell, right[i]])),
+    h('p', { class: 'hint' }, 'Tap a Latin word, then its meaning. Tap a matched word to undo.')]
+}
+
+function buildView(ex) {
+  const refresh = () => {
+    setInput(state.built.map((i) => i + 1).join(' '))
+    renderLesson()
+  }
+  const built = h('div', { class: 'built', 'aria-label': 'Your sentence' }, state.built.map((i, at) =>
+    h('button', {
+      class: 'chip',
+      disabled: !!state.reply,
+      onclick: () => {
+        state.built.splice(at, 1)
+        refresh()
+      },
+    }, ex.bank[i])))
+  const bank = h('div', { class: 'bank' }, ex.bank.map((word, i) =>
+    h('button', {
+      class: `chip${state.built.includes(i) ? ' used' : ''}`,
+      disabled: !!state.reply || state.built.includes(i),
+      onclick: () => {
+        state.built.push(i)
+        refresh()
+      },
+    }, word)))
+  return [built, bank]
+}
+
+function exerciseView(ex) {
+  if (ex.kind === 'Choose') {
+    return choiceView(ex)
+  }
+  if (ex.kind === 'Pairs') {
+    return pairsView(ex)
+  }
+  if (ex.kind === 'Build') {
+    return buildView(ex)
+  }
+  return writeView(ex)
+}
+
+function promptOf(ex) {
+  if (ex.kind === 'Pairs') {
+    return 'Match each Latin word with its meaning.'
+  }
+  return ex.prompt
+}
+
+function kindLabel(ex) {
+  if (ex.kind === 'Write') {
+    return ex.english ? 'Translate' : 'Write in Latin'
+  }
+  return KIND_LABELS[ex.kind]
+}
+
+function feedbackView() {
+  const r = state.reply
+  if (r.verdict === 'right') {
+    return h('div', { class: 'feedback' }, h('strong', {}, pick(['Bene!', 'Optime!', 'Rectē!', 'Euge!'])))
+  }
+  if (r.verdict === 'typo') {
+    return h('div', { class: 'feedback' }, h('strong', {}, 'Almost — watch the spelling'), h('span', {}, r.solution))
+  }
+  return h('div', { class: 'feedback' }, h('strong', {}, 'Not quite'), h('span', {}, 'Correct answer: ', h('b', {}, r.solution)))
+}
+
+function pick(list) {
+  return list[Math.floor(Math.random() * list.length)]
+}
+
+function renderLesson() {
+  const s = state.reply ? state.reply.session : state.session
+  const ex = currentExercise(state.session)
+  if (!ex) {
+    return
+  }
+  let dockClass = 'dock'
+  if (state.reply) {
+    dockClass = state.reply.verdict === 'wrong' ? 'dock bad' : 'dock good'
+  }
+  const action = state.reply
+    ? h('button', { class: 'primary', id: 'continue', onclick: continueLesson }, 'Continue')
+    : h('button', { class: 'primary', id: 'check', disabled: state.input.trim() === '', onclick: checkAnswer }, 'Check')
+
+  show(
+    h('header', { class: 'lesson-top' },
+      h('button', { class: 'close', 'aria-label': 'Leave lesson', onclick: quitLesson }, '✕'),
+      progressBar(s.right / Math.max(1, s.total)),
+      h('span', { class: 'hearts', 'aria-label': `${s.hearts} hearts left` }, hearts(s.hearts))),
+    h('section', { class: 'exercise' },
+      h('div', { class: 'kind' }, kindLabel(ex)),
+      h('h2', { class: 'prompt' }, promptOf(ex)),
+      exerciseView(ex)),
+    h('footer', { class: dockClass }, state.reply ? feedbackView() : null, action),
+  )
+  if (state.reply) {
+    document.getElementById('continue')?.focus()
+  }
+}
+
+function checkAnswer() {
+  if (state.reply || state.input.trim() === '') {
+    return
+  }
+  state.reply = state.engine.answer({ session: state.session, input: state.input })
+  renderLesson()
+}
+
+function continueLesson() {
+  const reply = state.reply
+  state.session = reply.session
+  if (reply.done) {
+    finishLesson()
+    return
+  }
+  nextExercise()
+}
+
+function finishLesson() {
+  const before = state.progress
+  const session = state.session
+  const done = state.engine.finish({ progress: before, session, today: today() })
+  state.progress = done.progress
+  saveProgress()
+  state.session = null
+  const passed = session.hearts > 0
+  const answered = session.at
+  const accuracy = answered ? Math.round((session.right / answered) * 100) : 0
+  const streak = state.engine.outline({ progress: state.progress, today: today() }).streak
+
+  show(h('section', { class: 'result' },
+    h('div', { class: 'seal', 'aria-hidden': 'true' }, passed ? '🏛️' : '💔'),
+    h('h2', {}, passed ? (session.lesson === 'review' ? 'Review done' : 'Lesson complete') : 'Out of hearts'),
+    h('p', {}, passed ? 'Bene fēcistī — well done!' : 'The words you missed are waiting in review. Try again!'),
+    h('div', { class: 'tiles' },
+      h('div', { class: 'tile' }, h('small', {}, 'XP'), h('strong', {}, `+${done.gained}`)),
+      h('div', { class: 'tile' }, h('small', {}, 'Accuracy'), h('strong', {}, `${accuracy}%`)),
+      h('div', { class: 'tile' }, h('small', {}, 'Streak'), h('strong', {}, `🔥 ${streak}`))),
+    h('div', { class: 'actions' },
+      h('button', { class: 'primary', id: 'continue', onclick: renderHome }, 'Continue'),
+      passed ? null : h('button', { class: 'secondary', onclick: () => startLesson(session.lesson) }, 'Try again'))))
+  document.getElementById('continue')?.focus()
+}
+
+document.addEventListener('keydown', (event) => {
+  if (!state.session || event.target.tagName === 'TEXTAREA') {
+    return
+  }
+  const ex = currentExercise(state.session)
+  if (event.key === 'Enter') {
+    const button = document.getElementById(state.reply ? 'continue' : 'check')
+    if (button && !button.disabled) {
+      event.preventDefault()
+      button.click()
+    }
+    return
+  }
+  if (!state.reply && ex?.kind === 'Choose' && /^[1-9]$/.test(event.key) && Number(event.key) <= ex.options.length) {
+    setInput(event.key)
+    renderLesson()
+  }
+})
+
+async function boot() {
+  try {
+    const response = await fetch('learner.wasm')
+    state.engine = await createEngine(await response.arrayBuffer())
+  } catch (error) {
+    show(h('p', { class: 'loading' }, `Couldn't start Learner: ${error.message}`))
+    return
+  }
+  state.progress = loadProgress()
+  renderHome()
+}
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {
+  navigator.serviceWorker.register('sw.js')
+}
+
+boot()

@@ -1,0 +1,131 @@
+namespace learner
+
+/// How an answer compares with the expected ones.
+@derive(Copy, std.Eq, std.Show)
+pub enum Verdict {
+    Right,
+    /// Correct apart from one typo; it counts, but the right spelling is shown.
+    Typo,
+    Wrong,
+}
+
+/// Plain vowel for a Latin long vowel written with a macron, or the char itself.
+priv fn plain_vowel(c: u32) -> u32 {
+    match c {
+        0x101 | 0x100 => 0x61,
+        0x113 | 0x112 => 0x65,
+        0x12B | 0x12A => 0x69,
+        0x14D | 0x14C => 0x6F,
+        0x16B | 0x16A => 0x75,
+        0x233 | 0x232 => 0x79,
+        _ => c,
+    }
+}
+
+priv fn is_punct(c: u32) -> bool {
+    match c {
+        0x2E | 0x2C | 0x21 | 0x3F | 0x3B | 0x3A | 0x22 | 0x27 | 0xA1 | 0xBF => true,
+        _ => false,
+    }
+}
+
+/// Lowercase, macrons dropped, punctuation removed, single spaces: "Rōma, est!" -> "roma est".
+pub fn normalize(s: str) -> str {
+    let flat = ""
+    for c in std.text.chars(s) {
+        let u: u32 = c
+        let p = plain_vowel(u)
+        if !is_punct(p) {
+            if std.text.Char.check(p) is .Some(ch) {
+                std.text.push_char(mut flat, ch)
+            }
+        }
+    }
+    std.text.join(std.text.split_whitespace(std.text.ascii_lower_str(flat)), " ")
+}
+
+/// Compare `given` with every accepted answer; one typo is forgiven in answers of 5+ letters.
+pub fn grade(given: str, accepted: Vec<str>) -> Verdict {
+    let g = normalize(given)
+    if g.is_empty() {
+        return .Wrong
+    }
+    let typo = false
+    for a in accepted {
+        let want = normalize(a)
+        if want == g {
+            return .Right
+        }
+        if want.len() >= 5 {
+            if std.text.damerau_levenshtein(g, want, 1) is .Some(_) {
+                typo = true
+            }
+        }
+    }
+    if typo { .Typo } else { .Wrong }
+}
+
+/// Words of `s` with punctuation removed, keeping case and macrons: "Salvē, amīce!" -> ["Salvē", "amīce"].
+pub fn bare_words(s: str) -> Vec<str> {
+    let flat = ""
+    for c in std.text.chars(s) {
+        let u: u32 = c
+        if !is_punct(u) {
+            std.text.push_char(mut flat, c)
+        }
+    }
+    std.text.split_whitespace(flat)
+}
+
+test "bare words keep macrons" {
+    let ws = bare_words("Salvē, amīce!")
+    assert ws.len() == 2 && ws[0] == "Salvē" && ws[1] == "amīce"
+}
+
+/// `normalize`, then drop English articles so "the girl sings" matches "girl sings".
+priv fn without_articles(s: str) -> str {
+    let kept: Vec<str> = []
+    for t in normalize(s).split(" ") {
+        match t {
+            "a" | "an" | "the" => {}
+            _ => kept.push(t.clone()),
+        }
+    }
+    std.text.join(kept, " ")
+}
+
+/// Like `grade`, but English articles never decide the verdict.
+pub fn grade_english(given: str, accepted: Vec<str>) -> Verdict {
+    let loose: Vec<str> = []
+    for a in accepted {
+        loose.push(without_articles(a))
+    }
+    grade(without_articles(given), loose)
+}
+
+test "english grading ignores articles" {
+    assert grade_english("girl is small", ["the girl is small"]) == .Right
+    assert grade_english("A boy and the girl", ["boy and girl"]) == .Right
+    assert grade_english("the boy is small", ["the girl is small"]) == .Wrong
+}
+
+test "normalize drops macrons, case and punctuation" {
+    assert normalize("  Rōma   EST magna! ") == "roma est magna"
+    assert normalize("Salvē, amīce.") == "salve amice"
+}
+
+test "exact and alternative answers are right" {
+    assert grade("The girl sings", ["the girl sings", "the girl is singing"]) == .Right
+    assert grade("the girl is singing.", ["the girl sings", "the girl is singing"]) == .Right
+}
+
+test "one typo in a long answer is forgiven" {
+    assert grade("agricola", ["agricola"]) == .Right
+    assert grade("agricloa", ["agricola"]) == .Typo
+    assert grade("puer", ["puella"]) == .Wrong
+}
+
+test "short answers need exact spelling" {
+    assert grade("et", ["est"]) == .Wrong
+    assert grade("", ["est"]) == .Wrong
+}

@@ -1,0 +1,212 @@
+namespace learner
+
+// The browser talks to the game through these exports: JSON text in, JSON text out.
+// Each writes its reply into `out` when it fits and returns the reply's byte length,
+// so the caller retries with a bigger buffer when the length exceeds what it gave.
+
+@derive(std.Json)
+pub struct LessonCard { pub id: str, pub title: str, pub state: str, pub words: Vec<str> }
+
+@derive(std.Json)
+pub struct UnitCard { pub title: str, pub lessons: Vec<LessonCard> }
+
+@derive(std.Json)
+pub struct Outline {
+    pub units: Vec<UnitCard>,
+    pub xp: u64,
+    pub streak: u64,
+    pub best_streak: u64,
+    pub xp_today: u64,
+    pub goal: u64,
+    pub weak: u64,
+    pub hearts: u64,
+}
+
+@derive(std.Json)
+pub struct OutlineRequest { pub progress: Progress, pub today: i64 }
+
+@derive(std.Json)
+pub struct StartRequest { pub progress: Progress, pub lesson: str, pub seed: u64 }
+
+@derive(std.Json)
+pub struct AnswerRequest { pub session: Session, pub input: str }
+
+@derive(std.Json)
+pub struct AnswerReply { pub session: Session, pub verdict: str, pub solution: str, pub done: bool, pub passed: bool }
+
+@derive(std.Json)
+pub struct FinishRequest { pub progress: Progress, pub session: Session, pub today: i64 }
+
+@derive(std.Json)
+pub struct FinishReply { pub progress: Progress, pub gained: u64 }
+
+priv fn error_json(message: str) -> str {
+    "{\"error\":\"${message}\"}"
+}
+
+/// The course map with each lesson's state for `progress` on `today`.
+pub fn outline(req: OutlineRequest) -> Outline {
+    let p = req.progress
+    let lessons = all_lessons(course())
+    let units: Vec<UnitCard> = []
+    let i: u64 = 0
+    for u in course() {
+        let cards: Vec<LessonCard> = []
+        for l in u.lessons {
+            let state = "locked"
+            if p.done.contains(l.id) {
+                state = "done"
+            } else if is_open(p, lessons, i) {
+                state = "open"
+            }
+            let words: Vec<str> = []
+            for wd in l.words {
+                words.push(wd.la.clone())
+            }
+            cards.push(LessonCard { id: l.id.clone(), title: l.title.clone(), state, words })
+            i += 1
+        }
+        units.push(UnitCard { title: u.title.clone(), lessons: cards })
+    }
+    Outline {
+        units,
+        xp: p.xp,
+        streak: current_streak(p, req.today),
+        best_streak: p.best_streak,
+        xp_today: xp_on(p, req.today),
+        goal: DAILY_GOAL,
+        weak: p.weak.len(),
+        hearts: MAX_HEARTS,
+    }
+}
+
+priv fn verdict_name(v: Verdict) -> str {
+    match v {
+        .Right => "right",
+        .Typo => "typo",
+        .Wrong => "wrong",
+    }
+}
+
+/// Grade one answer and move the session on.
+pub fn answer_reply(move req: AnswerRequest) -> AnswerReply {
+    let s = req.session
+    let current = s.queue.get_cloned(s.at)
+    let v = answer(mut s, req.input)
+    let shown = ""
+    if current is .Some(e) {
+        shown = solution(e)
+    }
+    let done = finished(s)
+    let ok = passed(s)
+    AnswerReply { session: s, verdict: verdict_name(v), solution: shown, done, passed: ok }
+}
+
+priv fn input_text(input: [u8]) -> str {
+    std.text.from_utf8_slice(input) ?? ""
+}
+
+/// Copy `text` into `out` when it fits; the length tells the caller whether it did.
+priv fn reply(text: str, mut out: [u8]) -> u32 {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() <= out.len() {
+        for i in 0..bytes.len() {
+            out[i] = bytes[i]
+        }
+    }
+    bytes.len().to_u32()
+}
+
+pub fn new_text() -> str {
+    std.json.encode(fresh_progress())
+}
+
+pub fn outline_text(input: str) -> str {
+    let req: OutlineRequest = std.json.decode(input) catch {
+        std.json.Bad { .. } => return error_json("bad outline request"),
+    }
+    std.json.encode(outline(req))
+}
+
+pub fn start_text(input: str) -> str {
+    let req: StartRequest = std.json.decode(input) catch {
+        std.json.Bad { .. } => return error_json("bad start request"),
+    }
+    let .Some(s) = plan(req.progress, req.lesson, req.seed) else { return error_json("locked") }
+    std.json.encode(s)
+}
+
+pub fn answer_text(input: str) -> str {
+    let req: AnswerRequest = std.json.decode(input) catch {
+        std.json.Bad { .. } => return error_json("bad answer request"),
+    }
+    std.json.encode(answer_reply(move req))
+}
+
+pub fn finish_text(input: str) -> str {
+    let req: FinishRequest = std.json.decode(input) catch {
+        std.json.Bad { .. } => return error_json("bad finish request"),
+    }
+    let p = req.progress
+    let gained = finish(mut p, req.session, req.today)
+    std.json.encode(FinishReply { progress: p, gained })
+}
+
+@export("lr_new")
+pub fn lr_new(input: [u8], mut out: [u8]) -> u32 { reply(new_text(), mut out) }
+
+@export("lr_outline")
+pub fn lr_outline(input: [u8], mut out: [u8]) -> u32 { reply(outline_text(input_text(input)), mut out) }
+
+@export("lr_start")
+pub fn lr_start(input: [u8], mut out: [u8]) -> u32 { reply(start_text(input_text(input)), mut out) }
+
+@export("lr_answer")
+pub fn lr_answer(input: [u8], mut out: [u8]) -> u32 { reply(answer_text(input_text(input)), mut out) }
+
+@export("lr_finish")
+pub fn lr_finish(input: [u8], mut out: [u8]) -> u32 { reply(finish_text(input_text(input)), mut out) }
+
+/// Build root: a cdylib keeps only what its root reaches, so this touches every export.
+@export("lr_root")
+pub fn root(flag: u32) -> u32 {
+    if flag == 0x4c52 {
+        let a: [u8; 1] = [0u8]
+        let b: [u8; 1] = [0u8]
+        let _ = lr_new(a, mut b)
+        let _ = lr_outline(a, mut b)
+        let _ = lr_start(a, mut b)
+        let _ = lr_answer(a, mut b)
+        let _ = lr_finish(a, mut b)
+    }
+    0x4c52
+}
+
+test "the json api plays a lesson from start to finish" {
+    let progress = new_text()
+    let map = outline_text("{\"progress\":${progress},\"today\":20}")
+    assert map.contains("\"state\":\"open\"") && map.contains("\"state\":\"locked\"")
+    let session = start_text("{\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":7}")
+    assert !session.contains("error")
+    let s: Session = std.json.decode(session)?
+    while !finished(s) {
+        let .Some(e) = s.queue.get_cloned(s.at) else { break }
+        let req = AnswerRequest { session: s.clone(), input: right_input(e) }
+        let r: AnswerReply = std.json.decode(answer_text(std.json.encode(req)))?
+        assert r.verdict == "right"
+        s = r.session
+    }
+    let done: FinishReply = std.json.decode(finish_text(std.json.encode(FinishRequest { progress: std.json.decode(progress)?, session: s, today: 20 })))?
+    assert done.gained == LESSON_XP + PERFECT_BONUS && done.progress.done.contains("1.1")
+}
+
+test "locked lessons and bad requests answer with an error" {
+    let progress = new_text()
+    assert start_text("{\"progress\":${progress},\"lesson\":\"6.2\",\"seed\":1}").contains("locked")
+    assert outline_text("nonsense").contains("error")
+}
+
+test "reply reports the needed length when the buffer is small" {
+    let small: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
+    assert reply("salvē", mut small) == 6
+}

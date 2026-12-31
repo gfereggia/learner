@@ -1,0 +1,212 @@
+namespace learner
+
+/// A Latin word with its accepted English meanings; the first meaning is the one shown.
+pub struct Word { pub la: str, pub en: Vec<str> }
+
+/// A Latin sentence: accepted Latin word orders (first is shown) and accepted English translations.
+pub struct Sentence { pub la: Vec<str>, pub en: Vec<str> }
+
+pub struct Lesson { pub id: str, pub title: str, pub words: Vec<Word>, pub sentences: Vec<Sentence> }
+
+pub struct Unit { pub title: str, pub lessons: Vec<Lesson> }
+
+/// `w("salvē", "hello|hi")`: meanings separated by `|`.
+priv fn w(la: str, en: str) -> Word {
+    Word { la: la.clone(), en: en.split("|") }
+}
+
+/// `s("Salvē, amīce!", "hello friend|hi friend")`; extra Latin orders after `|` in `la`.
+priv fn s(la: str, en: str) -> Sentence {
+    Sentence { la: la.split("|"), en: en.split("|") }
+}
+
+priv fn lesson(id: str, title: str, move words: Vec<Word>, move sentences: Vec<Sentence>) -> Lesson {
+    Lesson { id: id.clone(), title: title.clone(), words, sentences }
+}
+
+/// The whole course, in the order lessons unlock.
+pub fn course() -> Vec<Unit> {
+    [
+        Unit { title: "Salūtātiō · Greetings", lessons: [
+            lesson("1.1", "Hello and goodbye", [
+                w("salvē", "hello|hi|greetings"),
+                w("valē", "goodbye|bye|farewell"),
+                w("grātiās", "thanks|thank you"),
+                w("ita", "yes|so"),
+                w("minimē", "no|not at all"),
+                w("amīcus", "friend"),
+            ], [
+                s("Salvē, amīce!", "hello friend|hi friend|greetings friend"),
+                s("Valē, amīce!", "goodbye friend|bye friend|farewell friend"),
+                s("Ita, grātiās.", "yes thanks|yes thank you"),
+            ]),
+            lesson("1.2", "Who are you?", [
+                w("ego", "I"),
+                w("tū", "you"),
+                w("sum", "I am|am"),
+                w("es", "you are|are"),
+                w("est", "is|he is|she is|it is"),
+                w("nōmen", "name"),
+            ], [
+                s("Ego sum Marcus.|Sum Marcus.|Marcus sum.", "I am Marcus|I'm Marcus"),
+                s("Tū es amīcus.|Es amīcus.|Amīcus es.", "you are a friend|you're a friend|you are my friend"),
+                s("Nōmen meum est Iūlia.|Iūlia est nōmen meum.", "my name is Julia|my name is Iulia"),
+            ]),
+        ]},
+        Unit { title: "Familia · Family", lessons: [
+            lesson("2.1", "Parents and children", [
+                w("pater", "father|dad"),
+                w("māter", "mother|mom|mum"),
+                w("fīlius", "son"),
+                w("fīlia", "daughter"),
+                w("frāter", "brother"),
+                w("soror", "sister"),
+                w("et", "and|also|even"),
+            ], [
+                s("Pater et māter.", "father and mother|mother and father|the father and the mother"),
+                s("Marcus est frāter.|Marcus frāter est.", "Marcus is a brother|Marcus is the brother|Marcus is my brother"),
+                s("Iūlia est fīlia.|Iūlia fīlia est.", "Julia is a daughter|Julia is the daughter|Iulia is a daughter"),
+            ]),
+            lesson("2.2", "Big and small", [
+                w("puer", "boy"),
+                w("puella", "girl"),
+                w("vir", "man|husband"),
+                w("fēmina", "woman"),
+                w("magnus", "big|large|great"),
+                w("parvus", "small|little"),
+            ], [
+                s("Puella est parva.|Puella parva est.", "the girl is small|the girl is little"),
+                s("Vir est magnus.|Vir magnus est.", "the man is big|the man is great|the man is large|the man is tall"),
+                s("Puer et puella.", "boy and girl|the boy and the girl|a boy and a girl"),
+            ]),
+        ]},
+        Unit { title: "Vīta · Daily life", lessons: [
+            lesson("3.1", "Doing things", [
+                w("cantat", "sings|is singing"),
+                w("labōrat", "works|is working"),
+                w("ambulat", "walks|is walking"),
+                w("amat", "loves|likes|is loving"),
+                w("habitat", "lives|dwells|is living"),
+                w("nōn", "not"),
+            ], [
+                s("Puella cantat.|Cantat puella.", "the girl sings|the girl is singing"),
+                s("Vir labōrat.|Labōrat vir.", "the man works|the man is working"),
+                s("Puer nōn ambulat.|Nōn ambulat puer.", "the boy does not walk|the boy doesn't walk|the boy is not walking|the boy isn't walking"),
+            ]),
+            lesson("3.2", "On the land", [
+                w("agricola", "farmer"),
+                w("nauta", "sailor"),
+                w("terra", "land|earth|ground"),
+                w("aqua", "water"),
+                w("via", "road|street|way"),
+                w("in", "in|on"),
+            ], [
+                s("Agricola in terrā labōrat.|In terrā agricola labōrat.", "the farmer works on the land|the farmer works in the land|the farmer is working on the land|the farmer works on the earth"),
+                s("Nauta in aquā est.|Nauta est in aquā.", "the sailor is in the water"),
+                s("Fēmina in viā ambulat.|In viā fēmina ambulat.", "the woman walks in the street|the woman walks on the road|the woman is walking in the street|the woman is walking on the road|the woman walks in the road|the woman walks on the street"),
+            ]),
+        ]},
+        Unit { title: "Animālia · Animals", lessons: [
+            lesson("4.1", "Dogs and wolves", [
+                w("canis", "dog"),
+                w("equus", "horse"),
+                w("lupus", "wolf"),
+                w("avis", "bird"),
+                w("fēlēs", "cat"),
+                w("currit", "runs|is running"),
+            ], [
+                s("Canis currit.|Currit canis.", "the dog runs|the dog is running"),
+                s("Equus est magnus.|Equus magnus est.", "the horse is big|the horse is large|the horse is great"),
+                s("Avis cantat.|Cantat avis.", "the bird sings|the bird is singing"),
+            ]),
+            lesson("4.2", "More than one", [
+                w("puellae", "girls"),
+                w("puerī", "boys|children"),
+                w("canēs", "dogs"),
+                w("sunt", "are|they are"),
+                w("cantant", "sing|are singing|they sing"),
+                w("currunt", "run|are running|they run"),
+            ], [
+                s("Puellae cantant.|Cantant puellae.", "the girls sing|the girls are singing"),
+                s("Canēs currunt.|Currunt canēs.", "the dogs run|the dogs are running"),
+                s("Puerī sunt amīcī.|Puerī amīcī sunt.", "the boys are friends|the children are friends"),
+            ]),
+        ]},
+        Unit { title: "Rōma · Rome", lessons: [
+            lesson("5.1", "In the city", [
+                w("Rōma", "Rome"),
+                w("urbs", "city"),
+                w("templum", "temple"),
+                w("forum", "forum|marketplace|square"),
+                w("ubi", "where|when"),
+                w("hīc", "here"),
+            ], [
+                s("Ubi est Rōma?|Rōma ubi est?", "where is Rome"),
+                s("Rōma est urbs magna.|Rōma urbs magna est.", "Rome is a great city|Rome is a big city|Rome is a large city"),
+                s("Templum est hīc.|Hīc est templum.", "the temple is here|here is the temple"),
+            ]),
+            lesson("5.2", "Food and drink", [
+                w("pānis", "bread"),
+                w("vīnum", "wine"),
+                w("cibus", "food"),
+                w("edit", "eats|is eating"),
+                w("bibit", "drinks|is drinking"),
+                w("bonus", "good"),
+            ], [
+                s("Puer pānem edit.|Pānem puer edit.", "the boy eats bread|the boy is eating bread|the boy eats the bread"),
+                s("Vir vīnum bibit.|Vīnum vir bibit.", "the man drinks wine|the man is drinking wine|the man drinks the wine"),
+                s("Cibus est bonus.|Cibus bonus est.", "the food is good"),
+            ]),
+        ]},
+        Unit { title: "Sententiae · Famous sayings", lessons: [
+            lesson("6.1", "Time and life", [
+                w("tempus", "time"),
+                w("vīta", "life"),
+                w("ars", "art|skill"),
+                w("longa", "long"),
+                w("brevis", "short|brief"),
+                w("fugit", "flies|flees|escapes"),
+            ], [
+                s("Tempus fugit.", "time flies|time flees|time escapes"),
+                s("Ars longa, vīta brevis.", "art is long life is short|art long life short|skill is long life is short"),
+                s("Vīta est brevis.|Vīta brevis est.", "life is short|life is brief"),
+            ]),
+            lesson("6.2", "Love conquers all", [
+                w("amor", "love"),
+                w("vincit", "conquers|wins|defeats"),
+                w("omnia", "all|everything|all things"),
+                w("vēnī", "I came"),
+                w("vīdī", "I saw"),
+                w("vīcī", "I conquered|I won"),
+            ], [
+                s("Amor vincit omnia.|Omnia vincit amor.", "love conquers all|love conquers everything|love conquers all things"),
+                s("Vēnī, vīdī, vīcī.", "I came I saw I conquered|I came I saw I won"),
+                s("Carpe diem.", "seize the day|pluck the day|enjoy the day"),
+            ]),
+        ]},
+    ]
+}
+
+/// All lessons in unlock order.
+pub fn all_lessons(units: Vec<Unit>) -> Vec<Lesson> {
+    let out: Vec<Lesson> = []
+    for u in units {
+        for l in u.lessons {
+            out.push(l.clone())
+        }
+    }
+    out
+}
+
+test "every lesson has words and sentences, ids are unique" {
+    let lessons = all_lessons(course())
+    assert lessons.len() == 12
+    let ids: Set<str> = Set.new()
+    for l in lessons {
+        assert l.words.len() >= 6 && l.sentences.len() >= 3
+        assert ids.insert(l.id.clone())
+        for wd in l.words {
+            assert !wd.en.is_empty()
+        }
+    }
+}

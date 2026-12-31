@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="112" fill="#7a1f2b"/>
+  <g fill="none" stroke="#c99a2e" stroke-width="16" stroke-linecap="round">
+    <path d="M150 380 C 92 320, 92 210, 150 140"/>
+    <path d="M362 380 C 420 320, 420 210, 362 140"/>
+  </g>
+  <g fill="#c99a2e">
+    <ellipse cx="118" cy="320" rx="26" ry="11" transform="rotate(-60 118 320)"/>
+    <ellipse cx="108" cy="262" rx="26" ry="11" transform="rotate(-85 108 262)"/>
+    <ellipse cx="114" cy="204" rx="26" ry="11" transform="rotate(-110 114 204)"/>
+    <ellipse cx="394" cy="320" rx="26" ry="11" transform="rotate(60 394 320)"/>
+    <ellipse cx="404" cy="262" rx="26" ry="11" transform="rotate(85 404 262)"/>
+    <ellipse cx="398" cy="204" rx="26" ry="11" transform="rotate(110 398 204)"/>
+  </g>
+  <text x="256" y="335" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="230" font-weight="700" fill="#fffdf8">L</text>
+</svg>

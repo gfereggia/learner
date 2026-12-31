@@ -1,0 +1,14 @@
+#!/bin/sh
+# Test the Blood engine, compile it to WebAssembly and assemble the site in dist/.
+# Usage: tools/build.sh [version]   (version stamps the service worker cache; default "dev")
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+version=${1:-dev}
+cd "$root"
+blood test
+blood build learner.root --target wasm32-unknown-unknown --emit cdylib -o web/learner.wasm
+node tools/smoke.mjs
+rm -rf "$root/dist"
+cp -R "$root/web" "$root/dist"
+sed "s/__BUILD__/$version/" "$root/web/sw.js" > "$root/dist/sw.js"
+echo "built dist/ ($version)"

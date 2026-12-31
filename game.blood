@@ -1,0 +1,280 @@
+namespace learner
+
+pub const MAX_HEARTS: u64 = 3
+pub const LESSON_XP: u64 = 10
+pub const PERFECT_BONUS: u64 = 5
+pub const REVIEW_XP: u64 = 5
+pub const DAILY_GOAL: u64 = 30
+pub const REVIEW_ID: str = "review"
+pub const REVIEW_SIZE: u64 = 8
+
+/// What a learner has achieved; the browser stores it, days are local day numbers.
+@derive(std.Json)
+pub struct Progress {
+    pub xp: u64,
+    pub streak: u64,
+    pub best_streak: u64,
+    pub last_day: i64,
+    pub xp_today: u64,
+    pub today: i64,
+    pub done: Vec<str>,
+    pub weak: Vec<str>,
+}
+
+/// One lesson being played.
+@derive(std.Json)
+pub struct Session {
+    pub lesson: str,
+    pub queue: Vec<Exercise>,
+    pub at: u64,
+    pub hearts: u64,
+    pub right: u64,
+    pub total: u64,
+    pub missed: Vec<str>,
+}
+
+pub fn fresh_progress() -> Progress {
+    Progress { xp: 0, streak: 0, best_streak: 0, last_day: -10, xp_today: 0, today: -10, done: [], weak: [] }
+}
+
+/// Streak as it stands on `today`: a missed day breaks it.
+pub fn current_streak(p: Progress, today: i64) -> u64 {
+    if p.last_day == today || p.last_day == today - 1 { p.streak } else { 0 }
+}
+
+/// XP earned on `today`.
+pub fn xp_on(p: Progress, today: i64) -> u64 {
+    if p.today == today { p.xp_today } else { 0 }
+}
+
+/// Every word of the course.
+pub fn all_words(lessons: Vec<Lesson>) -> Vec<Word> {
+    let out: Vec<Word> = []
+    for l in lessons {
+        for wd in l.words {
+            out.push(wd.clone())
+        }
+    }
+    out
+}
+
+/// Lesson `i` opens once every earlier lesson is done.
+pub fn is_open(p: Progress, lessons: Vec<Lesson>, i: u64) -> bool {
+    for j in 0..i {
+        if !p.done.contains(lessons[j].id) {
+            return false
+        }
+    }
+    true
+}
+
+pub fn start_session(id: str, move queue: Vec<Exercise>) -> Session {
+    let total = queue.len()
+    Session { lesson: id.clone(), queue, at: 0, hearts: MAX_HEARTS, right: 0, total, missed: [] }
+}
+
+/// The exercises for lesson `id` (or the review round), if it may be played now.
+pub fn plan(p: Progress, id: str, seed: u64) -> Option<Session> {
+    let lessons = all_lessons(course())
+    let pool = all_words(lessons)
+    let rng = std.rand.seeded(seed)
+    if id == REVIEW_ID {
+        let words: Vec<Word> = []
+        for wd in pool {
+            if p.weak.contains(wd.la) && words.len() < REVIEW_SIZE {
+                words.push(wd.clone())
+            }
+        }
+        if words.is_empty() {
+            return .None
+        }
+        rng.shuffle(mut words)
+        return .Some(start_session(id, review_exercises(words, pool, mut rng)))
+    }
+    for i in 0..lessons.len() {
+        if lessons[i].id == id && is_open(p, lessons, i) {
+            return .Some(start_session(id, lesson_exercises(lessons[i], pool, mut rng)))
+        }
+    }
+    .None
+}
+
+pub fn finished(s: Session) -> bool {
+    s.hearts == 0 || s.at >= s.queue.len()
+}
+
+pub fn passed(s: Session) -> bool {
+    s.hearts > 0 && s.at >= s.queue.len()
+}
+
+/// Grade `input` for the current exercise. A mistake costs a heart and the exercise comes back at the end.
+pub fn answer(mut s: Session, input: str) -> Verdict {
+    if finished(s) {
+        return .Wrong
+    }
+    let .Some(e) = s.queue.get_cloned(s.at) else { return .Wrong }
+    let v = check(e, input)
+    s.at += 1
+    if v == .Wrong {
+        s.hearts -= 1
+        let k = key_of(e)
+        if !k.is_empty() && !s.missed.contains(k) {
+            s.missed.push(k.clone())
+        }
+        s.queue.push(move e)
+    } else {
+        s.right += 1
+    }
+    v
+}
+
+priv fn add_xp(mut p: Progress, n: u64, today: i64) {
+    if p.today != today {
+        p.today = today
+        p.xp_today = 0
+    }
+    p.xp += n
+    p.xp_today += n
+}
+
+priv fn count_day(mut p: Progress, today: i64) {
+    if p.last_day == today {
+        return
+    }
+    if p.last_day == today - 1 { p.streak += 1 } else { p.streak = 1 }
+    p.last_day = today
+    if p.streak > p.best_streak {
+        p.best_streak = p.streak
+    }
+}
+
+/// Record a finished session; returns the XP earned. Mistakes always go to review, passing earns XP and keeps the streak.
+pub fn finish(mut p: Progress, s: Session, today: i64) -> u64 {
+    for k in s.missed {
+        if !p.weak.contains(k) {
+            p.weak.push(k.clone())
+        }
+    }
+    if !passed(s) {
+        return 0
+    }
+    let gained: u64 = 0
+    if s.lesson == REVIEW_ID {
+        let kept: Vec<str> = []
+        for k in p.weak {
+            let practised = false
+            for e in s.queue {
+                if key_of(e) == k {
+                    practised = true
+                }
+            }
+            if !practised || s.missed.contains(k) {
+                kept.push(k.clone())
+            }
+        }
+        p.weak = kept
+        gained = REVIEW_XP
+    } else {
+        if !p.done.contains(s.lesson) {
+            p.done.push(s.lesson.clone())
+        }
+        gained = LESSON_XP
+        if s.hearts == MAX_HEARTS {
+            gained += PERFECT_BONUS
+        }
+    }
+    add_xp(mut p, gained, today)
+    count_day(mut p, today)
+    gained
+}
+
+/// The right answer for the session's current exercise (for tests and hints).
+priv fn right_input(e: Exercise) -> str {
+    match e {
+        .Choose { answer, .. } => "${answer + 1}",
+        .Write { accepted, .. } => accepted.get_cloned(0) ?? "",
+        .Pairs { answer, .. } => {
+            let t = ""
+            for a in answer {
+                t.push(LETTERS[a..a + 1])
+            }
+            t
+        }
+        .Build { accepted, .. } => accepted.get_cloned(0) ?? "",
+    }
+}
+
+priv fn play_perfect(mut s: Session) {
+    while !finished(s) {
+        let .Some(e) = s.queue.get_cloned(s.at) else { return }
+        let _ = answer(mut s, right_input(e))
+    }
+}
+
+test "only the first lesson is open at the start" {
+    let p = fresh_progress()
+    assert plan(p, "1.1", 1).is_some()
+    assert plan(p, "1.2", 1).is_none()
+    assert plan(p, REVIEW_ID, 1).is_none()
+}
+
+test "a perfect lesson earns the bonus, opens the next and starts a streak" {
+    let p = fresh_progress()
+    let .Some(s) = plan(p, "1.1", 42) else { assert false; return }
+    play_perfect(mut s)
+    assert passed(s) && s.right == s.total
+    assert finish(mut p, s, 100) == LESSON_XP + PERFECT_BONUS
+    assert p.done.contains("1.1") && p.streak == 1 && xp_on(p, 100) == 15
+    assert plan(p, "1.2", 1).is_some()
+}
+
+test "a mistake costs a heart, comes back at the end and goes to review" {
+    let p = fresh_progress()
+    let .Some(s) = plan(p, "1.1", 9) else { assert false; return }
+    let first = s.queue.len()
+    assert answer(mut s, "zzz") == .Wrong
+    assert s.hearts == MAX_HEARTS - 1 && s.queue.len() == first + 1
+    play_perfect(mut s)
+    assert passed(s)
+    assert finish(mut p, s, 5) == LESSON_XP
+    assert p.weak.len() == 1
+    assert plan(p, REVIEW_ID, 2).is_some()
+}
+
+test "three mistakes fail the lesson without xp" {
+    let p = fresh_progress()
+    let .Some(s) = plan(p, "1.1", 3) else { assert false; return }
+    for _ in 0..3 {
+        let _ = answer(mut s, "zzz")
+    }
+    assert finished(s) && !passed(s)
+    assert finish(mut p, s, 5) == 0
+    assert p.xp == 0 && p.done.is_empty()
+}
+
+test "streaks grow on consecutive days and break after a gap" {
+    let p = fresh_progress()
+    count_day(mut p, 10)
+    count_day(mut p, 10)
+    count_day(mut p, 11)
+    assert p.streak == 2 && current_streak(p, 12) == 2
+    assert current_streak(p, 13) == 0
+    count_day(mut p, 14)
+    assert p.streak == 1 && p.best_streak == 2
+}
+
+test "a clean review clears the practised words" {
+    let p = fresh_progress()
+    p.weak = ["salvē", "valē"]
+    let .Some(s) = plan(p, REVIEW_ID, 4) else { assert false; return }
+    play_perfect(mut s)
+    assert finish(mut p, s, 1) == REVIEW_XP
+    assert p.weak.is_empty()
+}
+
+test "progress round-trips through json" {
+    let p = fresh_progress()
+    p.done = ["1.1"]
+    let back: Progress = std.json.decode(std.json.encode(p))?
+    assert back.done.contains("1.1") && back.last_day == -10
+}
