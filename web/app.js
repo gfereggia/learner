@@ -1,6 +1,37 @@
 import { createEngine, currentExercise } from './engine.js'
 
-const STORAGE_KEY = 'learner.progress.v1'
+/** The courses on offer; `lang` names the course in the engine and `storageKey` holds its progress. */
+const COURSES = [
+  {
+    lang: 'la',
+    name: 'Latin',
+    native: 'Lingua Latīna',
+    badge: 'Aa',
+    about: 'From first words to the perfect tense',
+    storageKey: 'learner.progress.v1',
+    praise: ['Bene!', 'Optime!', 'Rectē!', 'Euge!'],
+    goalReached: 'Optime!',
+    passed: 'Bene fēcistī — well done!',
+    seal: '🏛️',
+    typingHint: 'Macrons (ā, ē, ī…) are optional.',
+  },
+  {
+    lang: 'ja',
+    name: 'Japanese',
+    native: 'にほんご',
+    badge: 'あ',
+    about: 'Hiragana, everyday phrases and first grammar',
+    storageKey: 'learner.progress.ja.v1',
+    praise: ['いいね！', 'すごい！', 'やった！', 'せいかい！'],
+    goalReached: 'やった！',
+    passed: 'よく できました — well done!',
+    seal: '🌸',
+    typingHint: 'Type kana or rōmaji: neko and ねこ both work.',
+  },
+]
+/** Two kana in a row: table cells with a single sign already spell out its reading. */
+const KANA_WORD = /[\u3041-\u3094\u30a1-\u30f4\u30fc]{2}/
+const KANA = /([\u3041-\u3094\u30a1-\u30f4\u30fc]+)/
 const LETTERS = 'abcdefgh'
 const KIND_LABELS = {
   Choose: 'Pick the meaning',
@@ -10,9 +41,10 @@ const KIND_LABELS = {
 
 const app = document.getElementById('app')
 
-/** @type {{ engine: any, progress: any, session: any, reply: any, input: string, pairs: any, built: number[], result: any }} */
+/** @type {{ engine: any, course: any, progress: any, session: any, reply: any, input: string, pairs: any, built: number[], result: any }} */
 const state = {
   engine: null,
+  course: null,
   progress: null,
   session: null,
   reply: null,
@@ -53,20 +85,40 @@ function today() {
   return Math.floor((now.getTime() - now.getTimezoneOffset() * 60000) / 86400000)
 }
 
-function loadProgress() {
-  const saved = localStorage.getItem(STORAGE_KEY)
+const readings = new Map()
+
+/** Text with the rōmaji shown above each kana word; other text is returned as is. */
+function withReadings(text) {
+  return text.split(KANA).map((part) => {
+    if (!KANA.test(part)) {
+      return part
+    }
+    if (!readings.has(part)) {
+      readings.set(part, state.engine.romaji({ word: part }))
+    }
+    return h('ruby', { lang: 'ja' }, part, h('rt', {}, readings.get(part)))
+  })
+}
+
+/** A drill on reading a sign ("___ reads “ka”"): showing rōmaji would give the answer away. */
+function isReadingDrill(ex) {
+  return state.course.lang === 'ja' && ex.kind === 'Fill' && !KANA.test(ex.sentence)
+}
+
+function loadProgress(course) {
+  const saved = localStorage.getItem(course.storageKey)
   if (saved) {
     try {
       return { ...state.engine.newProgress(), ...JSON.parse(saved) }
     } catch {
-      localStorage.removeItem(STORAGE_KEY)
+      localStorage.removeItem(course.storageKey)
     }
   }
   return state.engine.newProgress()
 }
 
 function saveProgress() {
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(state.progress))
+  localStorage.setItem(state.course.storageKey, JSON.stringify(state.progress))
 }
 
 function show(...nodes) {
@@ -79,15 +131,55 @@ function progressBar(fraction) {
     h('span', { style: `width:${Math.min(100, fraction * 100)}%` }))
 }
 
+function openCourse(course) {
+  state.course = course
+  state.progress = loadProgress(course)
+  renderHome()
+}
+
+/** One language on the start screen, with lessons done, streak, XP and words due. */
+function courseCard(course) {
+  const outline = state.engine.outline({ lang: course.lang, progress: loadProgress(course), today: today() })
+  const lessons = outline.units.flatMap((unit) => unit.lessons)
+  const done = lessons.filter((lesson) => lesson.state === 'done').length
+  return h('button', { class: 'course', onclick: () => openCourse(course) },
+    h('span', { class: 'course-head' },
+      h('span', { class: 'badge', lang: course.lang, 'aria-hidden': 'true' }, course.badge),
+      h('span', { class: 'info' },
+        h('strong', {}, course.name),
+        h('span', { lang: course.lang }, course.native))),
+    h('span', { class: 'about' }, course.about),
+    progressBar(done / lessons.length),
+    h('span', { class: 'course-stats' },
+      h('span', {}, `${done} / ${lessons.length} lessons`),
+      h('span', {}, `🔥 ${outline.streak} · ★ ${outline.xp}`)),
+    outline.practice > 0 ? h('span', { class: 'due' }, `${outline.practice} to practice`) : null)
+}
+
+/** The start screen: pick a language, with the standing in each. */
+function renderHub() {
+  state.course = null
+  state.progress = null
+  document.title = 'Learner'
+  show(
+    h('header', { class: 'top' },
+      h('div', { class: 'brand' }, h('img', { src: 'icons/icon.svg', alt: '' }), h('h1', {}, 'Learner'))),
+    h('h2', { class: 'hub-title' }, 'What would you like to learn?'),
+    h('div', { class: 'courses' }, COURSES.map(courseCard)),
+    h('footer', { class: 'footer' }, 'Learner keeps your progress on this device. Lesson logic runs in WebAssembly, written in Blood.'),
+  )
+}
+
 function renderHome() {
-  const outline = state.engine.outline({ progress: state.progress, today: today() })
+  document.title = `Learner · ${state.course.name}`
+  const outline = state.engine.outline({ lang: state.course.lang, progress: state.progress, today: today() })
   const goalFraction = outline.xp_today / outline.goal
-  const goalText = outline.xp_today >= outline.goal ? 'Goal reached. Optime!' : `${outline.xp_today} / ${outline.goal} XP`
+  const goalText = outline.xp_today >= outline.goal ? `Goal reached. ${state.course.goalReached}` : `${outline.xp_today} / ${outline.goal} XP`
 
   const units = outline.units.map((unit, u) => {
-    const [latin, english] = unit.title.split(' · ')
+    const [native, english] = unit.title.split(' · ')
     return h('section', { class: 'unit' },
-      h('header', { class: 'unit-head' }, h('small', {}, `Unit ${u + 1} · ${english ?? ''}`), h('h2', {}, latin)),
+      h('header', { class: 'unit-head' }, h('small', {}, `Unit ${u + 1} · ${english ?? ''}`), h('h2', {}, withReadings(native))),
       h('div', { class: 'lessons' }, unit.lessons.map((lesson) => {
         let medal = lesson.id
         if (lesson.state === 'done') {
@@ -102,13 +194,15 @@ function renderHome() {
           onclick: () => startLesson(lesson.id, lesson),
         },
         h('span', { class: 'medal' }, medal),
-        h('span', { class: 'info' }, h('strong', {}, lesson.title), h('span', {}, lesson.words.join(' · '))))
+        h('span', { class: 'info' }, h('strong', {}, lesson.title), h('span', { lang: state.course.lang }, lesson.words.join(' · '))))
       })))
   })
 
   show(
     h('header', { class: 'top' },
-      h('div', { class: 'brand' }, h('img', { src: 'icons/icon.svg', alt: '' }), h('h1', {}, 'Learner')),
+      h('button', { class: 'brand', 'aria-label': `${state.course.name}. Change language`, onclick: renderHub },
+        h('span', { class: 'back', 'aria-hidden': 'true' }, '‹'),
+        h('h1', {}, state.course.name)),
       h('div', { class: 'stats' },
         h('span', { class: 'stat', title: `Day streak (best ${outline.best_streak})` }, '🔥 ', outline.streak),
         h('span', { class: 'stat', title: 'Total XP' }, '★ ', outline.xp))),
@@ -132,7 +226,7 @@ function renderHome() {
 function startLesson(id, card) {
   const seed = Math.floor(Math.random() * 2 ** 31)
   try {
-    state.session = state.engine.start({ progress: state.progress, lesson: id, seed, today: today() })
+    state.session = state.engine.start({ lang: state.course.lang, progress: state.progress, lesson: id, seed, today: today() })
   } catch (error) {
     alert(`That lesson isn't available yet (${error.message}).`)
     return
@@ -159,10 +253,10 @@ function tipBody(tip) {
         blocks.push(h('table', { class: 'tip-table' }, rows))
       }
       const cells = line.split('|').slice(1, -1).map((cell) => cell.trim())
-      rows.append(h('tr', {}, cells.map((cell) => h('td', {}, cell))))
+      rows.append(h('tr', {}, cells.map((cell) => h('td', {}, KANA_WORD.test(cell) ? withReadings(cell) : cell))))
     } else {
       rows = null
-      blocks.push(h('p', {}, line))
+      blocks.push(h('p', {}, withReadings(line)))
     }
   }
   return blocks
@@ -220,7 +314,7 @@ function choiceView(ex) {
         setInput(String(i + 1))
         renderLesson()
       },
-    }, h('span', { class: 'num' }, i + 1), option)))
+    }, h('span', { class: 'num' }, i + 1), isReadingDrill(ex) ? option : withReadings(option))))
 }
 
 function writeView(ex) {
@@ -231,7 +325,7 @@ function writeView(ex) {
     autocapitalize: 'off',
     autocomplete: 'off',
     spellcheck: 'false',
-    placeholder: ex.english ? 'Type it in English' : 'Type it in Latin',
+    placeholder: ex.lang === 'en' ? 'Type it in English' : `Type it in ${state.course.name}`,
     disabled: !!state.reply,
     oninput: (event) => setInput(event.target.value),
     onkeydown: (event) => {
@@ -247,7 +341,7 @@ function writeView(ex) {
       area.focus()
     }
   })
-  return [area, ex.english ? null : h('p', { class: 'hint' }, 'Macrons (ā, ē, ī…) are optional.')]
+  return [area, ex.lang === 'en' ? null : h('p', { class: 'hint' }, state.course.typingHint)]
 }
 
 function pairsView(ex) {
@@ -274,7 +368,7 @@ function pairsView(ex) {
         }
         updateInput()
       },
-    }, word, matched ? h('span', { class: 'tag' }, ex.right[p.match[i]]) : null)
+    }, h('span', {}, withReadings(word)), matched ? h('span', { class: 'tag' }, ex.right[p.match[i]]) : null)
   })
   const right = ex.right.map((meaning, j) => {
     const owner = p.match.indexOf(j)
@@ -299,7 +393,7 @@ function pairsView(ex) {
     left[0].classList.add('selected')
   }
   return [h('div', { class: 'pairs' }, left.flatMap((cell, i) => [cell, right[i]])),
-    h('p', { class: 'hint' }, 'Tap a Latin word, then its meaning. Tap a matched word to undo.')]
+    h('p', { class: 'hint' }, 'Tap a word on the left, then its meaning. Tap a matched word to undo.')]
 }
 
 function buildView(ex) {
@@ -315,7 +409,7 @@ function buildView(ex) {
         state.built.splice(at, 1)
         refresh()
       },
-    }, ex.bank[i])))
+    }, withReadings(ex.bank[i]))))
   const bank = h('div', { class: 'bank' }, ex.bank.map((word, i) =>
     h('button', {
       class: `chip${state.built.includes(i) ? ' used' : ''}`,
@@ -324,7 +418,7 @@ function buildView(ex) {
         state.built.push(i)
         refresh()
       },
-    }, word)))
+    }, withReadings(word))))
   return [built, bank]
 }
 
@@ -346,18 +440,18 @@ function exerciseView(ex) {
 
 function promptOf(ex) {
   if (ex.kind === 'Pairs') {
-    return 'Match each Latin word with its meaning.'
+    return `Match each ${state.course.name} word with its meaning.`
   }
   if (ex.kind === 'Fill') {
     const [before, after] = ex.sentence.split('___')
-    return [before, h('span', { class: 'gap' }, '\u00a0?\u00a0'), after, h('small', { class: 'gap-hint' }, ex.hint)]
+    return [withReadings(before), h('span', { class: 'gap' }, '\u00a0?\u00a0'), withReadings(after), h('small', { class: 'gap-hint' }, ex.hint)]
   }
-  return ex.prompt
+  return withReadings(ex.prompt)
 }
 
 function kindLabel(ex) {
   if (ex.kind === 'Write') {
-    return ex.english ? 'Translate' : 'Write in Latin'
+    return ex.lang === 'en' ? 'Translate' : `Write in ${state.course.name}`
   }
   if (ex.kind === 'Fill') {
     return ex.typed ? 'Type the missing word' : 'Choose the right form'
@@ -367,13 +461,14 @@ function kindLabel(ex) {
 
 function feedbackView() {
   const r = state.reply
+  const solution = isReadingDrill(currentExercise(state.session)) ? r.solution : withReadings(r.solution)
   if (r.verdict === 'right') {
-    return h('div', { class: 'feedback' }, h('strong', {}, pick(['Bene!', 'Optime!', 'Rectē!', 'Euge!'])))
+    return h('div', { class: 'feedback' }, h('strong', {}, withReadings(pick(state.course.praise))))
   }
   if (r.verdict === 'typo') {
-    return h('div', { class: 'feedback' }, h('strong', {}, 'Almost — watch the spelling'), h('span', {}, r.solution))
+    return h('div', { class: 'feedback' }, h('strong', {}, 'Almost — watch the spelling'), h('span', {}, solution))
   }
-  return h('div', { class: 'feedback' }, h('strong', {}, 'Not quite'), h('span', {}, 'Correct answer: ', h('b', {}, r.solution)))
+  return h('div', { class: 'feedback' }, h('strong', {}, 'Not quite'), h('span', {}, 'Correct answer: ', h('b', {}, solution)))
 }
 
 function pick(list) {
@@ -438,12 +533,12 @@ function finishLesson() {
   const passed = session.hearts > 0
   const answered = session.at
   const accuracy = answered ? Math.round((session.right / answered) * 100) : 0
-  const streak = state.engine.outline({ progress: state.progress, today: today() }).streak
+  const streak = state.engine.outline({ lang: state.course.lang, progress: state.progress, today: today() }).streak
 
   show(h('section', { class: 'result' },
-    h('div', { class: 'seal', 'aria-hidden': 'true' }, passed ? '🏛️' : '💔'),
+    h('div', { class: 'seal', 'aria-hidden': 'true' }, passed ? state.course.seal : '💔'),
     h('h2', {}, passed ? (session.lesson === 'review' ? 'Review done' : 'Lesson complete') : 'Out of hearts'),
-    h('p', {}, passed ? 'Bene fēcistī — well done!' : 'The words you missed are waiting in review. Try again!'),
+    h('p', {}, passed ? withReadings(state.course.passed) : 'The words you missed are waiting in review. Try again!'),
     h('div', { class: 'tiles' },
       h('div', { class: 'tile' }, h('small', {}, 'XP'), h('strong', {}, `+${done.gained}`)),
       h('div', { class: 'tile' }, h('small', {}, 'Accuracy'), h('strong', {}, `${accuracy}%`)),
@@ -481,8 +576,7 @@ async function boot() {
     show(h('p', { class: 'loading' }, `Couldn't start Learner: ${error.message}`))
     return
   }
-  state.progress = loadProgress()
-  renderHome()
+  renderHub()
 }
 
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')) {

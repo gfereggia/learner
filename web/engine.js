@@ -50,10 +50,11 @@ export async function createEngine(bytes) {
 
   return {
     newProgress: () => call('lr_new', {}),
-    outline: ({ progress, today }) => call('lr_outline', { progress, today }),
-    start: ({ progress, lesson, seed, today }) => call('lr_start', { progress, lesson, seed, today }),
+    outline: ({ lang, progress, today }) => call('lr_outline', { lang, progress, today }),
+    start: ({ lang, progress, lesson, seed, today }) => call('lr_start', { lang, progress, lesson, seed, today }),
     answer: ({ session, input }) => call('lr_answer', { session, input }),
     finish: ({ progress, session, today }) => call('lr_finish', { progress, session, today }),
+    romaji: ({ word }) => call('lr_romaji', { word }).romaji,
   }
 }
 

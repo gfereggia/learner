@@ -23,10 +23,16 @@ pub struct Outline {
 }
 
 @derive(std.Json)
-pub struct OutlineRequest { pub progress: Progress, pub today: i64 }
+pub struct OutlineRequest { pub lang: str, pub progress: Progress, pub today: i64 }
 
 @derive(std.Json)
-pub struct StartRequest { pub progress: Progress, pub lesson: str, pub seed: u64, pub today: i64 }
+pub struct StartRequest { pub lang: str, pub progress: Progress, pub lesson: str, pub seed: u64, pub today: i64 }
+
+@derive(std.Json)
+pub struct RomajiRequest { pub word: str }
+
+@derive(std.Json)
+pub struct RomajiReply { pub romaji: str }
 
 @derive(std.Json)
 pub struct AnswerRequest { pub session: Session, pub input: str }
@@ -47,10 +53,10 @@ priv fn error_json(message: str) -> str {
 /// The course map with each lesson's state for `progress` on `today`.
 pub fn outline(req: OutlineRequest) -> Outline {
     let p = req.progress
-    let lessons = all_lessons(course())
+    let lessons = all_lessons(course(req.lang))
     let units: Vec<UnitCard> = []
     let i: u64 = 0
-    for u in course() {
+    for u in course(req.lang) {
         let cards: Vec<LessonCard> = []
         for l in u.lessons {
             let state = "locked"
@@ -132,7 +138,7 @@ pub fn start_text(input: str) -> str {
     let req: StartRequest = std.json.decode(input) catch {
         std.json.Bad { .. } => return error_json("bad start request"),
     }
-    let .Some(s) = plan(req.progress, req.lesson, req.seed, req.today) else { return error_json("locked") }
+    let .Some(s) = plan(req.lang, req.progress, req.lesson, req.seed, req.today) else { return error_json("locked") }
     std.json.encode(s)
 }
 
@@ -152,6 +158,13 @@ pub fn finish_text(input: str) -> str {
     std.json.encode(FinishReply { progress: p, gained })
 }
 
+pub fn romaji_text(input: str) -> str {
+    let req: RomajiRequest = std.json.decode(input) catch {
+        std.json.Bad { .. } => return error_json("bad romaji request"),
+    }
+    std.json.encode(RomajiReply { romaji: romaji(req.word) })
+}
+
 @export("lr_new")
 pub fn lr_new(input: [u8], mut out: [u8]) -> u32 { reply(new_text(), mut out) }
 
@@ -167,6 +180,9 @@ pub fn lr_answer(input: [u8], mut out: [u8]) -> u32 { reply(answer_text(input_te
 @export("lr_finish")
 pub fn lr_finish(input: [u8], mut out: [u8]) -> u32 { reply(finish_text(input_text(input)), mut out) }
 
+@export("lr_romaji")
+pub fn lr_romaji(input: [u8], mut out: [u8]) -> u32 { reply(romaji_text(input_text(input)), mut out) }
+
 /// Build root: a cdylib keeps only what its root reaches, so this touches every export.
 @export("lr_root")
 pub fn root(flag: u32) -> u32 {
@@ -178,15 +194,16 @@ pub fn root(flag: u32) -> u32 {
         let _ = lr_start(a, mut b)
         let _ = lr_answer(a, mut b)
         let _ = lr_finish(a, mut b)
+        let _ = lr_romaji(a, mut b)
     }
     0x4c52
 }
 
 test "the json api plays a lesson from start to finish" {
     let progress = new_text()
-    let map = outline_text("{\"progress\":${progress},\"today\":20}")
+    let map = outline_text("{\"lang\":\"la\",\"progress\":${progress},\"today\":20}")
     assert map.contains("\"state\":\"open\"") && map.contains("\"state\":\"locked\"")
-    let session = start_text("{\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":7,\"today\":20}")
+    let session = start_text("{\"lang\":\"la\",\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":7,\"today\":20}")
     assert !session.contains("error")
     let s: Session = std.json.decode(session)?
     while !finished(s) {
@@ -202,11 +219,18 @@ test "the json api plays a lesson from start to finish" {
 
 test "locked lessons and bad requests answer with an error" {
     let progress = new_text()
-    assert start_text("{\"progress\":${progress},\"lesson\":\"6.2\",\"seed\":1,\"today\":20}").contains("locked")
+    assert start_text("{\"lang\":\"la\",\"progress\":${progress},\"lesson\":\"6.2\",\"seed\":1,\"today\":20}").contains("locked")
     assert outline_text("nonsense").contains("error")
 }
 
 test "reply reports the needed length when the buffer is small" {
     let small: [u8; 4] = [0u8, 0u8, 0u8, 0u8]
     assert reply("salvē", mut small) == 6
+}
+
+test "the api serves each course and reads kana" {
+    let progress = new_text()
+    assert outline_text("{\"lang\":\"ja\",\"progress\":${progress},\"today\":20}").contains("こんにちは")
+    assert start_text("{\"lang\":\"xx\",\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":1,\"today\":20}").contains("locked")
+    assert romaji_text("{\"word\":\"ねこ\"}") == "{\"romaji\":\"neko\"}"
 }

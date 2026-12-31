@@ -115,9 +115,9 @@ pub fn practice_words(p: Progress, today: i64) -> Vec<str> {
     out
 }
 
-/// The exercises for lesson `id` (or the practice round), if it may be played on `today`.
-pub fn plan(p: Progress, id: str, seed: u64, today: i64) -> Option<Session> {
-    let lessons = all_lessons(course())
+/// The exercises for lesson `id` of course `lang` (or the practice round), if it may be played on `today`.
+pub fn plan(lang: str, p: Progress, id: str, seed: u64, today: i64) -> Option<Session> {
+    let lessons = all_lessons(course(lang))
     let pool = all_words(lessons)
     let rng = std.rand.seeded(seed)
     if id == REVIEW_ID {
@@ -134,11 +134,11 @@ pub fn plan(p: Progress, id: str, seed: u64, today: i64) -> Option<Session> {
             return .None
         }
         rng.shuffle(mut words)
-        return .Some(start_session(id, review_exercises(words, pool, mut rng)))
+        return .Some(start_session(id, review_exercises(words, pool, lang, mut rng)))
     }
     for i in 0..lessons.len() {
         if lessons[i].id == id && is_open(p, lessons, i) {
-            return .Some(start_session(id, lesson_exercises(lessons[i], pool, mut rng)))
+            return .Some(start_session(id, lesson_exercises(lessons[i], pool, lang, mut rng)))
         }
     }
     .None
@@ -289,24 +289,24 @@ priv fn play_perfect(mut s: Session) {
 
 test "only the first lesson is open at the start" {
     let p = fresh_progress()
-    assert plan(p, "1.1", 1, 0).is_some()
-    assert plan(p, "1.2", 1, 0).is_none()
-    assert plan(p, REVIEW_ID, 1, 0).is_none()
+    assert plan(LATIN, p, "1.1", 1, 0).is_some()
+    assert plan(LATIN, p, "1.2", 1, 0).is_none()
+    assert plan(LATIN, p, REVIEW_ID, 1, 0).is_none()
 }
 
 test "a perfect lesson earns the bonus, opens the next and starts a streak" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 42, 100) else { assert false; return }
+    let .Some(s) = plan(LATIN, p, "1.1", 42, 100) else { assert false; return }
     play_perfect(mut s)
     assert passed(s) && s.right == s.total
     assert finish(mut p, s, 100) == LESSON_XP + PERFECT_BONUS
     assert p.done.contains("1.1") && p.streak == 1 && xp_on(p, 100) == 15
-    assert plan(p, "1.2", 1, 0).is_some()
+    assert plan(LATIN, p, "1.2", 1, 0).is_some()
 }
 
 test "a mistake costs a heart, comes back at the end and goes to review" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 9, 5) else { assert false; return }
+    let .Some(s) = plan(LATIN, p, "1.1", 9, 5) else { assert false; return }
     let first = s.queue.len()
     assert answer(mut s, "zzz") == .Wrong
     assert s.hearts == MAX_HEARTS - 1 && s.queue.len() == first + 1
@@ -314,12 +314,12 @@ test "a mistake costs a heart, comes back at the end and goes to review" {
     assert passed(s)
     assert finish(mut p, s, 5) == LESSON_XP
     assert p.weak.len() == 1
-    assert plan(p, REVIEW_ID, 2, 5).is_some()
+    assert plan(LATIN, p, REVIEW_ID, 2, 5).is_some()
 }
 
 test "three mistakes fail the lesson without xp" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 3, 5) else { assert false; return }
+    let .Some(s) = plan(LATIN, p, "1.1", 3, 5) else { assert false; return }
     for _ in 0..3 {
         let _ = answer(mut s, "zzz")
     }
@@ -342,7 +342,7 @@ test "streaks grow on consecutive days and break after a gap" {
 test "a clean review clears the practised words" {
     let p = fresh_progress()
     p.weak = ["salvē", "valē"]
-    let .Some(s) = plan(p, REVIEW_ID, 4, 1) else { assert false; return }
+    let .Some(s) = plan(LATIN, p, REVIEW_ID, 4, 1) else { assert false; return }
     play_perfect(mut s)
     assert finish(mut p, s, 1) == REVIEW_XP
     assert p.weak.is_empty()
@@ -372,14 +372,14 @@ test "right answers space a word out, a mistake brings it back tomorrow" {
 
 test "a finished lesson schedules its words and due words come back for practice" {
     let p = fresh_progress()
-    let .Some(s) = plan(p, "1.1", 8, 100) else { assert false; return }
+    let .Some(s) = plan(LATIN, p, "1.1", 8, 100) else { assert false; return }
     play_perfect(mut s)
     let _ = finish(mut p, s, 100)
     assert p.cards.len() == 6
     assert practice_words(p, 100).is_empty()
     assert practice_words(p, 101).len() == 6
-    assert plan(p, REVIEW_ID, 1, 101).is_some()
-    assert plan(p, REVIEW_ID, 1, 100).is_none()
+    assert plan(LATIN, p, REVIEW_ID, 1, 101).is_some()
+    assert plan(LATIN, p, REVIEW_ID, 1, 100).is_none()
 }
 
 test "missed words come first in practice" {
@@ -391,28 +391,31 @@ test "missed words come first in practice" {
 }
 
 /// Progress with every lesson done, so any lesson may be planned.
-priv fn all_unlocked() -> Progress {
+priv fn all_unlocked(lang: str) -> Progress {
     let p = fresh_progress()
-    for l in all_lessons(course()) {
+    for l in all_lessons(course(lang)) {
         p.done.push(l.id.clone())
     }
     p
 }
 
 test "every lesson in the course can be played perfectly" {
-    let p = all_unlocked()
-    for l in all_lessons(course()) {
-        let .Some(s) = plan(p, l.id, 7, 1) else { assert false; return }
-        play_perfect(mut s)
-        assert passed(s) && s.hearts == MAX_HEARTS && s.right == s.total
+    for lang in [LATIN, JAPANESE] {
+        let p = all_unlocked(lang)
+        for l in all_lessons(course(lang)) {
+            let .Some(s) = plan(lang, p, l.id, 7, 1) else { assert false; return }
+            play_perfect(mut s)
+            assert passed(s) && s.hearts == MAX_HEARTS && s.right == s.total
+        }
     }
 }
 
 test "random play keeps the game rules" (seed: u64, mut random: std.Tape) {
-    let lessons = all_lessons(course())
+    let lang = if random.pick(2) == 0 { LATIN } else { JAPANESE }
+    let lessons = all_lessons(course(lang))
     let lesson = lessons[random.pick(lessons.len())]
-    let p = all_unlocked()
-    let .Some(s) = plan(p, lesson.id, seed, 50) else { assert false; return }
+    let p = all_unlocked(lang)
+    let .Some(s) = plan(lang, p, lesson.id, seed, 50) else { assert false; return }
     let wrong: u64 = 0
     while !finished(s) {
         let .Some(e) = s.queue.get_cloned(s.at) else { assert false; return }

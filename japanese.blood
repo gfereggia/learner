@@ -1,0 +1,614 @@
+namespace learner
+
+/// Rōmaji for hiragana U+3041..U+3094, in code point order; "-" marks the small っ.
+priv const ROMAJI: str = "a a i i u u e e o o ka ga ki gi ku gu ke ge ko go sa za shi ji su zu se ze so zo ta da chi ji - tsu zu te de to do na ni nu ne no ha ba pa hi bi pi fu bu pu he be pe ho bo po ma mi mu me mo ya ya yu yu yo yo ra ri ru re ro wa wa i e o n vu"
+
+priv fn last_vowel(s: str) -> str {
+    for v in ["a", "i", "u", "e", "o"] {
+        if s.ends_with(v) {
+            return v.clone()
+        }
+    }
+    ""
+}
+
+/// One word of kana in rōmaji, spelled as it is typed: "がっこう" -> "gakkou". Other characters pass through.
+/// The particles は and へ, and greetings ending in は, are given as they are said.
+pub fn romaji(word: str) -> str {
+    match word {
+        "は" => return "wa",
+        "へ" => return "e",
+        "こんにちは" => return "konnichiwa",
+        "こんばんは" => return "konbanwa",
+        _ => {}
+    }
+    let table = ROMAJI.split(" ")
+    let out = ""
+    let double = false
+    for c in std.text.chars(word) {
+        let u: u32 = c
+        if u >= 0x30A1 && u <= 0x30F4 {
+            u -= 0x60
+        }
+        if u == 0x30FC {
+            let v = last_vowel(out)
+            out.push(v)
+        } else if u == 0x3063 {
+            double = true
+        } else if u >= 0x3041 && u <= 0x3094 {
+            let sound: str = table[(u - 0x3041).to_u64()].clone()
+            let small_y = u == 0x3083 || u == 0x3085 || u == 0x3087
+            if small_y && out.ends_with("i") {
+                out = out[0..out.len() - 1].clone()
+                if out.ends_with("sh") || out.ends_with("ch") || out.ends_with("j") {
+                    sound = sound[1..2].clone()
+                }
+            }
+            if double {
+                out.push(sound[0..1])
+                double = false
+            }
+            out.push(sound)
+        } else {
+            std.text.push_char(mut out, c)
+        }
+    }
+    out
+}
+
+/// What Japanese answers are compared by: rōmaji without spaces, long vowels shortened,
+/// so "arigatou", "arigatō", "arigato" and "ありがとう" are all the same.
+pub fn japanese_key(s: str) -> str {
+    let flat = ""
+    for t in bare_words(normalize(s)) {
+        flat.push(romaji(t))
+    }
+    let out = ""
+    for c in std.text.chars(flat) {
+        let u: u32 = c
+        let v = last_vowel(out)
+        let long = (u == 0x61 && v == "a") || (u == 0x69 && v == "i") || (u == 0x75 && (v == "u" || v == "o"))
+            || (u == 0x65 && v == "e") || (u == 0x6F && v == "o")
+        if !long {
+            std.text.push_char(mut out, c)
+        }
+    }
+    out
+}
+
+/// Grade a Japanese answer in kana or rōmaji. No typo is forgiven: one letter often makes
+/// another word (nomimasu "drink", yomimasu "read").
+pub fn grade_japanese(given: str, accepted: Vec<str>) -> Verdict {
+    let g = japanese_key(given)
+    if g.is_empty() {
+        return .Wrong
+    }
+    for a in accepted {
+        if japanese_key(a) == g {
+            return .Right
+        }
+    }
+    .Wrong
+}
+
+/// Units 1-10: hiragana row by row, then particles, verbs and adjectives. Words are spaced and kana only.
+pub fn japanese_units() -> Vec<Unit> {
+    let units = japanese_01_05()
+    for u in japanese_06_10() {
+        units.push(u.clone())
+    }
+    units
+}
+
+priv fn japanese_01_05() -> Vec<Unit> {
+    [
+        Unit { title: "あいさつ · Greetings", lessons: [
+            grammar("1.1", "Hello and goodbye", """
+                Japanese is written with hiragana, katakana and kanji. This course starts with hiragana, where each sign is one sound.
+                The five vowels come first:
+                | あ | い | う | え | お |
+                | a | i | u | e | o |
+                The small letters above Japanese words show how to read them.
+                Add さん after someone's name to be polite. Never use it for yourself.
+                """, [
+                w("こんにちは", "hello|hi|good afternoon"),
+                w("おはよう", "good morning|morning"),
+                w("さようなら", "goodbye|bye|farewell"),
+                w("ありがとう", "thanks|thank you"),
+                w("はい", "yes"),
+                w("いいえ", "no"),
+            ], [
+                d("___ reads “a”.", "pick the hiragana", "あ|お|え"),
+                d("___ reads “i”.", "pick the hiragana", "い|う|あ"),
+                d("___ reads “u”.", "pick the hiragana", "う|え|い"),
+                d("___ reads “o”.", "pick the hiragana", "お|あ|う"),
+            ], [
+                s("おはよう ございます。", "good morning"),
+                s("はい、 ありがとう。", "yes thanks|yes thank you"),
+                s("こんにちは、 ゆき さん。", "hello Yuki|hi Yuki|good afternoon Yuki|hello Ms Yuki|hello Miss Yuki"),
+            ]),
+            grammar("1.2", "Who are you?", """
+                | か | き | く | け | こ |
+                | ka | ki | ku | ke | ko |
+                A は B です means: A is B. The particle は marks the topic. It is written with the sign for ha but read wa.
+                Put か at the end to ask a question.
+                の links two nouns: わたし の なまえ is my name.
+                The topic is often left out when it is clear.
+                """, [
+                w("わたし", "I|me"),
+                w("あなた", "you"),
+                w("なまえ", "name"),
+                w("です", "is|am|are|it is"),
+                w("がくせい", "student"),
+                w("せんせい", "teacher|professor"),
+            ], [
+                d("___ reads “ka”.", "pick the hiragana", "か|き|け"),
+                d("___ reads “ku”.", "pick the hiragana", "く|こ|か"),
+                d("わたし ___ がくせい です。", "I am a student", "は|の|か"),
+                d("せんせい です ___。", "are you a teacher?", "か|は|の"),
+            ], [
+                s("わたし は がくせい です。|がくせい です。", "I am a student|I'm a student"),
+                s("わたし の なまえ は ゆき です。|なまえ は ゆき です。", "my name is Yuki"),
+                s("あなた は せんせい です か。|せんせい です か。", "are you a teacher|are you the teacher|are you a professor"),
+            ]),
+        ]},
+        Unit { title: "かぞく · Family", lessons: [
+            grammar("2.1", "My family", """
+                | さ | し | す | せ | そ |
+                | sa | shi | su | se | so |
+                Watch out: し reads shi, not si.
+                Japanese has no words for a or the, and nouns do not change in the plural.
+                My is often left out too: あに は がくせい です means my older brother is a student.
+                """, [
+                w("かぞく", "family"),
+                w("おとうさん", "father|dad"),
+                w("おかあさん", "mother|mom|mum"),
+                w("あに", "older brother|big brother|brother"),
+                w("あね", "older sister|big sister|sister"),
+                w("ともだち", "friend"),
+            ], [
+                d("___ reads “shi”.", "pick the hiragana", "し|さ|せ"),
+                d("___ reads “su”.", "pick the hiragana", "す|そ|し"),
+                d("___ reads “sa”.", "pick the hiragana", "さ|す|せ"),
+                d("わたし ___ ともだち です。", "my friend", "の|は|か"),
+            ], [
+                s("ゆき さん は ともだち です。", "Yuki is a friend|Yuki is my friend"),
+                s("おかあさん は せんせい です。", "my mother is a teacher|mother is a teacher|my mom is a teacher|mom is a teacher|my mum is a teacher|mum is a teacher"),
+                s("あに は がくせい です。", "my older brother is a student|my big brother is a student|my brother is a student|older brother is a student|big brother is a student|brother is a student"),
+            ]),
+            grammar("2.2", "Who is that?", """
+                | た | ち | つ | て | と |
+                | ta | chi | tsu | te | to |
+                Two readings to learn by heart: ち is chi and つ is tsu.
+                あの ひと means that person over there.
+                A question word stays where the answer would be: だれ です か asks who is it?
+                """, [
+                w("ひと", "person"),
+                w("だれ", "who"),
+                w("おとこのこ", "boy"),
+                w("おんなのこ", "girl"),
+                w("こども", "child|kid"),
+                w("あかちゃん", "baby"),
+            ], [
+                d("___ reads “chi”.", "pick the hiragana", "ち|つ|た"),
+                d("___ reads “tsu”.", "pick the hiragana", "つ|て|ち"),
+                d("___ reads “to”.", "pick the hiragana", "と|た|て"),
+                d("あの ひと は ___ です か。", "who", "だれ|なまえ|こども"),
+            ], [
+                s("あの ひと は だれ です か。", "who is that person|who is that"),
+                s("おとこのこ は がくせい です。", "the boy is a student"),
+                s("あの おんなのこ は だれ です か。", "who is that girl"),
+            ]),
+        ]},
+        Unit { title: "もの · Things", lessons: [
+            grammar("3.1", "This and that", """
+                | な | に | ぬ | ね | の |
+                | na | ni | nu | ne | no |
+                これ is something near me, それ is something near you.
+                なに (what) becomes なん before です.
+                ペン is katakana, the script for words borrowed from other languages.
+                """, [
+                w("これ", "this|this one"),
+                w("それ", "that|that one|it"),
+                w("なに", "what"),
+                w("ほん", "book"),
+                w("かばん", "bag"),
+                w("ペン", "pen"),
+            ], [
+                d("___ reads “na”.", "pick the hiragana", "な|に|の"),
+                d("___ reads “ne”.", "pick the hiragana", "ね|ぬ|な"),
+                d("___ は わたし の ほん です。", "this (near me)", "これ|それ|だれ"),
+                d("それ は ___ です か。", "what", "なん|だれ|これ"),
+            ], [
+                s("これ は ほん です。", "this is a book|it is a book|it's a book"),
+                s("それ は わたし の かばん です。", "that is my bag|that's my bag|it is my bag|it's my bag"),
+                s("これ は なん です か。", "what is this|what's this"),
+            ]),
+            grammar("3.2", "At home", """
+                | は | ひ | ふ | へ | ほ |
+                | ha | hi | fu | he | ho |
+                The signs for ha and he are also the particles は and へ. Only as particles do they read wa and e.
+                だれ の asks whose: だれ の へや means whose room.
+                """, [
+                w("うち", "house|home"),
+                w("へや", "room"),
+                w("ドア", "door"),
+                w("まど", "window"),
+                w("つくえ", "desk"),
+                w("いす", "chair"),
+            ], [
+                d("___ reads “fu”.", "pick the hiragana", "ふ|ひ|ほ"),
+                d("___ reads “ho”.", "pick the hiragana", "ほ|は|へ"),
+                d("___ reads “hi”.", "pick the hiragana", "ひ|へ|ふ"),
+                d("これ は だれ ___ いす です か。", "whose", "の|は|か"),
+            ], [
+                s("それ は いす です。", "that is a chair|that's a chair|it is a chair|it's a chair"),
+                s("これ は わたし の うち です。", "this is my house|this is my home"),
+                s("これ は だれ の へや です か。", "whose room is this"),
+            ]),
+        ]},
+        Unit { title: "どうぶつ · Animals", lessons: [
+            grammar("4.1", "Cats and dogs", """
+                | ま | み | む | め | も |
+                | ma | mi | mu | me | mo |
+                います says that a person or an animal is there. が marks who is there and に marks where.
+                ねこ が います means there is a cat, or I have a cat.
+                """, [
+                w("ねこ", "cat"),
+                w("いぬ", "dog"),
+                w("とり", "bird"),
+                w("うま", "horse"),
+                w("さかな", "fish"),
+                w("います", "there is (a living thing)|there is|there are"),
+            ], [
+                d("___ reads “mu”.", "pick the hiragana", "む|め|も"),
+                d("___ reads “ma”.", "pick the hiragana", "ま|み|も"),
+                d("ねこ ___ います。", "there is a cat", "が|に|の"),
+                d("うち ___ いぬ が います。", "in the house", "に|が|か"),
+            ], [
+                s("ねこ が います。", "there is a cat|there's a cat|there are cats|I have a cat|I have cats"),
+                s("いぬ が います。", "there is a dog|there's a dog|there are dogs|I have a dog|I have dogs"),
+                s("うち に とり が います。", "there is a bird in the house|there's a bird in the house|there is a bird at home|there are birds in the house|there is a bird in my house|I have a bird at home"),
+            ]),
+            grammar("4.2", "Big and small", """
+                | や | ゆ | よ |
+                | ya | yu | yo |
+                Adjectives like おおきい end in い. They go before a noun, or before です:
+                | おおきい いぬ | a big dog |
+                | いぬ は おおきい です | the dog is big |
+                """, [
+                w("おおきい", "big|large"),
+                w("ちいさい", "small|little"),
+                w("かわいい", "cute|adorable"),
+                w("はやい", "fast|quick|early"),
+                w("あたらしい", "new"),
+                w("ふるい", "old"),
+            ], [
+                d("___ reads “yo”.", "pick the hiragana", "よ|ゆ|や"),
+                d("___ reads “ya”.", "pick the hiragana", "や|よ|ゆ"),
+                d("___ いぬ です。", "a small dog", "ちいさい|おおきい|ふるい"),
+                d("わたし の かばん は ___ です。", "new", "あたらしい|ふるい|はやい"),
+            ], [
+                s("ねこ は ちいさい です。", "the cat is small|the cat is little|cats are small|cats are little"),
+                s("これ は おおきい いぬ です。", "this is a big dog|this is a large dog"),
+                s("うま は はやい です。", "the horse is fast|horses are fast|the horse is quick|horses are quick"),
+            ]),
+        ]},
+        Unit { title: "たべもの · Food", lessons: [
+            grammar("5.1", "Eating and drinking", """
+                | ら | り | る | れ | ろ |
+                | ra | ri | ru | re | ro |
+                The verb comes last. を, read o, marks what the action is done to:
+                | パン を たべます | (I) eat bread |
+                | みず を のみます | (I) drink water |
+                Verbs in ます are polite and do not change with the person. They cover both the present and the future.
+                """, [
+                w("ごはん", "rice|cooked rice|meal"),
+                w("パン", "bread"),
+                w("みず", "water"),
+                w("おちゃ", "tea|green tea"),
+                w("たべます", "eat|eats|will eat"),
+                w("のみます", "drink|drinks|will drink"),
+            ], [
+                d("___ reads “ri”.", "pick the hiragana", "り|る|ろ"),
+                d("___ reads “re”.", "pick the hiragana", "れ|ら|る"),
+                d("みず ___ のみます。", "I drink water", "を|に|の"),
+                d("ごはん を ___。", "I eat rice", "たべます|のみます|います"),
+            ], [
+                s("パン を たべます。|わたし は パン を たべます。", "I eat bread|I will eat bread|I'll eat bread|I eat the bread"),
+                s("みず を のみます。|わたし は みず を のみます。", "I drink water|I will drink water|I'll drink water"),
+                s("ねこ は さかな を たべます。", "the cat eats fish|cats eat fish|the cat will eat fish|the cat eats the fish"),
+            ]),
+            grammar("5.2", "At the café", """
+                | わ | を | ん |
+                | wa | o | n |
+                That completes the basic hiragana. を is only used as a particle.
+                To order, name it and add を ください. と joins nouns, like and.
+                In katakana, ー makes the vowel before it long: コーヒー.
+                """, [
+                w("コーヒー", "coffee"),
+                w("ケーキ", "cake"),
+                w("たまご", "egg"),
+                w("にく", "meat"),
+                w("おいしい", "delicious|tasty|good"),
+                w("ください", "please|please give me"),
+            ], [
+                d("___ reads “wa”.", "pick the hiragana", "わ|ん|れ"),
+                d("___ reads “n”.", "pick the hiragana", "ん|わ|の"),
+                d("コーヒー ___ ください。", "coffee, please", "を|と|か"),
+                d("パン ___ たまご を たべます。", "bread and eggs", "と|か|に"),
+            ], [
+                s("コーヒー を ください。", "coffee please|please give me coffee|a coffee please|I would like coffee|give me coffee please"),
+                s("ケーキ は おいしい です。", "the cake is delicious|the cake is tasty|the cake is good|cake is delicious"),
+                s("おちゃ と ケーキ を ください。", "tea and cake please|please give me tea and cake|give me tea and cake please|tea and a cake please"),
+            ]),
+        ]},
+    ]
+}
+
+priv fn japanese_06_10() -> Vec<Unit> {
+    [
+        Unit { title: "かず · Numbers", lessons: [
+            grammar("6.1", "One to six", """
+                Two small strokes make a sound voiced, and a small circle turns h into p:
+                | か ka | が ga |
+                | さ sa | ざ za |
+                | た ta | だ da |
+                | は ha | ば ba | ぱ pa |
+                """, [
+                w("いち", "one|1"),
+                w("に", "two|2"),
+                w("さん", "three|3"),
+                w("よん", "four|4"),
+                w("ご", "five|5"),
+                w("ろく", "six|6"),
+            ], [
+                d("___ reads “ga”.", "pick the hiragana", "が|か|ざ"),
+                d("___ reads “ba”.", "pick the hiragana", "ば|は|ぱ"),
+                d("___ reads “da”.", "pick the hiragana", "だ|た|ざ"),
+                d("いち、 に、 ___。", "one, two, three", "さん|よん|ろく"),
+            ], [
+                s("いち、 に、 さん。", "one two three|1 2 3"),
+                s("よん、 ご、 ろく。", "four five six|4 5 6"),
+                s("に と さん は ご です。", "two and three is five|two and three are five|two plus three is five|two and three make five|2 and 3 is 5|2 plus 3 is 5"),
+            ]),
+            grammar("6.2", "What time is it?", """
+                A number plus じ gives the hour: いちじ is one o'clock, はちじ is eight o'clock.
+                Three hours have their own form:
+                | よじ | four o'clock |
+                | しちじ | seven o'clock |
+                | くじ | nine o'clock |
+                A small ゃ, ゅ or ょ merges with the sign before it: き + ゅ is read kyu.
+                """, [
+                w("なな", "seven|7"),
+                w("はち", "eight|8"),
+                w("きゅう", "nine|9"),
+                w("じゅう", "ten|10"),
+                w("いま", "now"),
+                w("なんじ", "what time"),
+            ], [
+                d("いま ___ です。", "four o'clock", "よじ|よんじ|ごじ"),
+                d("いま ___ です。", "nine o'clock", "くじ|きゅうじ|じゅうじ"),
+                d("いま ___ です。", "seven o'clock", "しちじ|いちじ|はちじ"),
+                d("いま ___ です か。", "what time", "なんじ|なに|だれ"),
+            ], [
+                s("いま なんじ です か。|なんじ です か。", "what time is it|what time is it now"),
+                s("はちじ です。|いま はちじ です。", "it is eight o'clock|it's eight o'clock|it is eight|it's eight|it is 8|it's 8"),
+                s("いま じゅうじ です。", "it is ten o'clock now|it's ten o'clock now|it is now ten o'clock|it's now ten o'clock|now it is ten o'clock|now it's ten o'clock|it is ten o'clock|it's ten o'clock"),
+            ]),
+        ]},
+        Unit { title: "まいにち · Every day", lessons: [
+            grammar("7.1", "Coming and going", """
+                に after a place means to: えき に いきます, I go to the station.
+                A small っ doubles the consonant after it: がっこう is read gakkou, with a short pause.
+                Time words like まいにち usually come early in the sentence and take no particle.
+                """, [
+                w("いきます", "go|goes|will go"),
+                w("きます", "come|comes|will come"),
+                w("かえります", "go home|return|goes home|go back"),
+                w("がっこう", "school"),
+                w("えき", "station|train station"),
+                w("まいにち", "every day|daily"),
+            ], [
+                d("がっこう ___ いきます。", "to school", "に|を|と"),
+                d("えき に ___。", "I go to the station", "いきます|たべます|のみます"),
+                d("ともだち ___ きます。", "a friend is coming", "が|を|に"),
+                d("うち に ___。", "I go home", "かえります|たべます|のみます"),
+            ], [
+                s("まいにち がっこう に いきます。|がっこう に まいにち いきます。|わたし は まいにち がっこう に いきます。", "I go to school every day|every day I go to school|I go to school daily"),
+                s("うち に かえります。|わたし は うち に かえります。", "I go home|I will go home|I'm going home|I return home"),
+                s("ともだち が きます。", "a friend is coming|my friend is coming|a friend comes|a friend will come|my friend will come|my friend comes|friends are coming"),
+            ]),
+            grammar("7.2", "Not, and in the past", """
+                Change the end of ます to say not, or to talk about the past:
+                | みます | see, will see |
+                | みません | do not see |
+                | みました | saw |
+                | みませんでした | did not see |
+                Every polite verb follows this pattern.
+                """, [
+                w("みます", "see|watch|look|sees|watches"),
+                w("ききます", "listen|hear|ask|listens|hears"),
+                w("よみます", "read|reads|will read"),
+                w("かきます", "write|writes|will write"),
+                w("えいが", "movie|film"),
+                w("おんがく", "music"),
+            ], [
+                d("えいが を ___。", "I watched a movie", "みました|みます|みません"),
+                d("ほん を ___。", "I do not read books", "よみません|よみます|よみました"),
+                d("おんがく ___ ききます。", "I listen to music", "を|に|と"),
+                d("なまえ を ___。", "I wrote my name", "かきました|かきます|かきません"),
+            ], [
+                s("ほん を よみます。", "I read a book|I read books|I will read a book|I'll read a book|I read the book"),
+                s("えいが を みました。", "I watched a movie|I saw a movie|I watched a film|I saw a film"),
+                s("にく を たべません。", "I do not eat meat|I don't eat meat|I will not eat meat|I won't eat meat"),
+            ]),
+        ]},
+        Unit { title: "まち · Around town", lessons: [
+            grammar("8.1", "Where is it?", """
+                こ is near me, そ is near you, ど asks a question:
+                | ここ | here |
+                | そこ | there |
+                | どこ | where |
+                X は どこ です か asks where X is.
+                Katakana writes the same sounds as hiragana with sharper signs: ほ and ホ, て and テ, る and ル.
+                """, [
+                w("どこ", "where"),
+                w("ここ", "here"),
+                w("そこ", "there"),
+                w("みせ", "shop|store"),
+                w("びょういん", "hospital"),
+                w("ホテル", "hotel"),
+            ], [
+                d("みせ は ___ です。", "here", "ここ|そこ|どこ"),
+                d("えき は ___ です か。", "where", "どこ|だれ|そこ"),
+                d("ホテル ___ どこ です か。", "where is the hotel?", "は|を|に"),
+            ], [
+                s("えき は どこ です か。", "where is the station|where's the station|where is the train station"),
+                s("ホテル は ここ です。", "the hotel is here|here is the hotel"),
+                s("びょういん は そこ です。", "the hospital is there|there is the hospital"),
+            ]),
+            grammar("8.2", "Getting around", """
+                で marks the means: でんしゃ で いきます, I go by train.
+                います is for people and animals. For things and places, use あります:
+                | ねこ が います | there is a cat |
+                | みせ が あります | there is a shop |
+                """, [
+                w("でんしゃ", "train"),
+                w("くるま", "car"),
+                w("バス", "bus"),
+                w("みぎ", "right (side)|right"),
+                w("ひだり", "left (side)|left"),
+                w("あります", "there is (a thing)|there is|there are"),
+            ], [
+                d("バス ___ いきます。", "by bus", "で|を|が"),
+                d("くるま が ___。", "there is a car", "あります|います|いきます"),
+                d("ひだり ___ えき が あります。", "on the left", "に|を|と"),
+            ], [
+                s("でんしゃ で いきます。|わたし は でんしゃ で いきます。", "I go by train|I will go by train|I'll go by train|I'm going by train"),
+                s("みぎ に みせ が あります。|みせ が みぎ に あります。", "there is a shop on the right|there's a shop on the right|there is a store on the right|on the right there is a shop"),
+                s("くるま が あります。", "there is a car|there's a car|I have a car|there are cars"),
+            ]),
+        ]},
+        Unit { title: "すき · Likes and wishes", lessons: [
+            grammar("9.1", "What do you like?", """
+                X が すき です means I like X.
+                すき, きれい and しずか are another kind of adjective. They need な before a noun:
+                | しずか な へや | a quiet room |
+                | へや は しずか です | the room is quiet |
+                Although it ends in い, きれい belongs to this group.
+                """, [
+                w("すき", "like|likes|liked"),
+                w("きれい", "beautiful|clean|pretty"),
+                w("げんき", "well|healthy|energetic|fine"),
+                w("しずか", "quiet|calm"),
+                w("にぎやか", "lively|bustling"),
+                w("とても", "very|really"),
+            ], [
+                d("さかな ___ すき です。", "I like fish", "が|に|と"),
+                d("きれい ___ へや です。", "a beautiful room", "な|の|を"),
+                d("ねこ が ___ です。", "I like cats", "すき|しずか|げんき"),
+            ], [
+                s("ねこ が すき です。|わたし は ねこ が すき です。", "I like cats|I like the cat"),
+                s("へや は とても しずか です。", "the room is very quiet|the room is really quiet|the room is very calm"),
+                s("おげんき です か。", "how are you|are you well|are you fine"),
+            ]),
+            grammar("9.2", "Today and tomorrow", """
+                To say you want to do something, replace ます with たい and add です:
+                | たべます | たべたい です | want to eat |
+                | いきます | いきたい です | want to go |
+                There is no separate future form: a word like あした is enough.
+                """, [
+                w("きょう", "today"),
+                w("あした", "tomorrow"),
+                w("きのう", "yesterday"),
+                w("すし", "sushi"),
+                w("にほん", "Japan"),
+                w("にほんご", "Japanese|Japanese language"),
+            ], [
+                d("みず が ___ です。", "I want to drink water", "のみたい|のみます|のみました"),
+                d("きのう えいが を ___。", "I watched a movie yesterday", "みました|みます|みたい"),
+                d("___ にほん に いきます。", "tomorrow", "あした|きのう|どこ"),
+            ], [
+                s("すし が たべたい です。|すし を たべたい です。", "I want to eat sushi|I'd like to eat sushi|I would like to eat sushi"),
+                s("あした にほん に いきます。|わたし は あした にほん に いきます。", "I will go to Japan tomorrow|I'll go to Japan tomorrow|I'm going to Japan tomorrow|tomorrow I will go to Japan|I go to Japan tomorrow|tomorrow I go to Japan"),
+                s("にほん に いきたい です。", "I want to go to Japan|I'd like to go to Japan|I would like to go to Japan"),
+            ]),
+        ]},
+        Unit { title: "ことわざ · Set phrases and proverbs", lessons: [
+            grammar("10.1", "What people say", """
+                Some phrases belong to a moment and have no exact English match.
+                いただきます is said before eating, and ごちそうさま after.
+                すみません gets someone's attention or excuses a small bother. ごめんなさい is a real apology.
+                """, [
+                w("いただきます", "let's eat (before a meal)|let's eat"),
+                w("ごちそうさま", "thanks for the meal|thank you for the meal"),
+                w("すみません", "excuse me|sorry"),
+                w("ごめんなさい", "I'm sorry|sorry|I am sorry"),
+                w("おやすみ", "good night|night"),
+                w("がんばって", "do your best|good luck|hang in there"),
+            ], [], [
+                s("すみません、 えき は どこ です か。", "excuse me where is the station|sorry where is the station|excuse me where's the station"),
+                s("おやすみ なさい。", "good night"),
+                s("がんばって ください。", "please do your best|do your best please|do your best|good luck"),
+            ]),
+            grammar("10.2", "Nature and proverbs", """
+                A より B prefers B to A: はな より だんご is dumplings over flowers, substance over looks.
+                さる も き から おちる: even (も) a monkey (さる) falls (おちる) from (から) a tree (き). Everyone makes mistakes.
+                """, [
+                w("さくら", "cherry blossom|cherry blossoms|cherry tree"),
+                w("はな", "flower|flowers"),
+                w("つき", "moon"),
+                w("やま", "mountain"),
+                w("そら", "sky"),
+                w("はる", "spring|springtime"),
+            ], [], [
+                s("はな より だんご。", "dumplings over flowers|dumplings rather than flowers|dumplings before flowers"),
+                s("はる が きました。", "spring has come|spring came|spring is here|spring has arrived"),
+                s("さる も き から おちる。", "even monkeys fall from trees|even a monkey falls from a tree|even monkeys fall out of trees"),
+            ]),
+        ]},
+    ]
+}
+
+test "romaji covers voiced, small, doubled and long kana" {
+    assert romaji("ねこ") == "neko" && romaji("がっこう") == "gakkou"
+    assert romaji("おちゃ") == "ocha" && romaji("びょういん") == "byouin" && romaji("じゅう") == "juu"
+    assert romaji("コーヒー") == "koohii" && romaji("がんばって") == "ganbatte"
+    assert romaji("は") == "wa" && romaji("はい") == "hai" && romaji("こんにちは") == "konnichiwa"
+}
+
+test "japanese answers may be kana or romaji, with any long vowel spelling" {
+    for given in ["ありがとう", "arigatou", "Arigatō!", "arigato", "アリガトウ"] {
+        assert grade_japanese(given, ["ありがとう"]) == .Right
+    }
+    assert grade_japanese("watashi wa gakusei desu", ["わたし は がくせい です。"]) == .Right
+    assert grade_japanese("yomimasu", ["のみます"]) == .Wrong
+    assert grade_japanese("", ["はい"]) == .Wrong
+}
+
+test "every japanese word, sentence and form is spaced kana that reads as romaji, words apart" {
+    let keys: Set<str> = Set.new()
+    for l in all_lessons(course(JAPANESE)) {
+        let texts: Vec<str> = []
+        for wd in l.words {
+            assert keys.insert(japanese_key(wd.la))
+            texts.push(wd.la.clone())
+        }
+        for sn in l.sentences {
+            for order in sn.la {
+                texts.push(order.clone())
+            }
+        }
+        for dr in l.drills {
+            for f in dr.forms {
+                texts.push(f.clone())
+            }
+        }
+        for t in texts {
+            for b in std.bytes.of_str(japanese_key(t)) {
+                assert b < 0x80
+            }
+        }
+    }
+}

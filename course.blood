@@ -1,12 +1,15 @@
 namespace learner
 
-/// A Latin word with its accepted English meanings; the first meaning is the one shown.
+pub const LATIN: str = "la"
+pub const JAPANESE: str = "ja"
+
+/// A word of the course language (`la`) with its accepted English meanings; the first meaning is the one shown.
 pub struct Word { pub la: str, pub en: Vec<str> }
 
-/// A Latin sentence: accepted Latin word orders (first is shown) and accepted English translations.
+/// A sentence: accepted word orders in the course language (first is shown) and accepted English translations.
 pub struct Sentence { pub la: Vec<str>, pub en: Vec<str> }
 
-/// A grammar drill: a Latin sentence with a `___` gap, an English hint, and forms (the first is right).
+/// A grammar drill: a sentence with a `___` gap, an English hint, and forms (the first is right).
 pub struct Drill { pub sentence: str, pub hint: str, pub forms: Vec<str> }
 
 /// `tip` is shown before the lesson starts ("" for none); lines starting with `|` form a table.
@@ -39,8 +42,21 @@ priv fn grammar(id: str, title: str, tip: str, move words: Vec<Word>, move drill
     Lesson { id: id.clone(), title: title.clone(), tip: tip.clone(), words, sentences, drills }
 }
 
-/// The whole course, in the order lessons unlock.
-pub fn course() -> Vec<Unit> {
+/// The English name of course language `lang`.
+pub fn language_name(lang: str) -> str {
+    if lang == JAPANESE { "Japanese" } else { "Latin" }
+}
+
+/// The whole course for `lang`, in the order lessons unlock; empty for an unknown language.
+pub fn course(lang: str) -> Vec<Unit> {
+    match lang {
+        "la" => latin_units(),
+        "ja" => japanese_units(),
+        _ => [],
+    }
+}
+
+priv fn latin_units() -> Vec<Unit> {
     let units = intro_units()
     for part in [units_07_09(), units_10_12(), units_13_15(), units_16_18()] {
         for u in part {
@@ -225,39 +241,45 @@ pub fn all_lessons(units: Vec<Unit>) -> Vec<Lesson> {
 }
 
 test "every lesson has words and sentences, ids are unique" {
-    let lessons = all_lessons(course())
-    assert lessons.len() == 36
-    let ids: Set<str> = Set.new()
-    for l in lessons {
-        assert l.words.len() >= 6 && l.sentences.len() >= 3
-        assert ids.insert(l.id.clone())
-        for wd in l.words {
-            assert !wd.en.is_empty()
+    assert all_lessons(course(LATIN)).len() == 36
+    assert all_lessons(course(JAPANESE)).len() == 20
+    for lang in [LATIN, JAPANESE] {
+        let ids: Set<str> = Set.new()
+        for l in all_lessons(course(lang)) {
+            assert l.words.len() >= 6 && l.sentences.len() >= 3
+            assert ids.insert(l.id.clone())
+            for wd in l.words {
+                assert !wd.en.is_empty()
+            }
         }
     }
 }
 
-test "latin words and their shown meanings are unique across the course" {
-    let latin: Set<str> = Set.new()
-    let shown: Set<str> = Set.new()
-    for l in all_lessons(course()) {
-        for wd in l.words {
-            assert latin.insert(wd.la.clone())
-            assert shown.insert(wd.en.get_cloned(0) ?? "")
+test "words and their shown meanings are unique across each course" {
+    for lang in [LATIN, JAPANESE] {
+        let words: Set<str> = Set.new()
+        let shown: Set<str> = Set.new()
+        for l in all_lessons(course(lang)) {
+            for wd in l.words {
+                assert words.insert(wd.la.clone())
+                assert shown.insert(wd.en.get_cloned(0) ?? "")
+            }
         }
     }
 }
 
 test "every drill has a gap, a hint and three distinct forms (macrons count)" {
-    for l in all_lessons(course()) {
-        if !l.drills.is_empty() {
-            assert !l.tip.is_empty() && l.drills.len() >= 3
-        }
-        for dr in l.drills {
-            assert dr.sentence.contains("___") && !dr.hint.is_empty() && dr.forms.len() == 3
-            let flat: Set<str> = Set.new()
-            for f in dr.forms {
-                assert flat.insert(f.clone())
+    for lang in [LATIN, JAPANESE] {
+        for l in all_lessons(course(lang)) {
+            if !l.drills.is_empty() {
+                assert !l.tip.is_empty() && l.drills.len() >= 3
+            }
+            for dr in l.drills {
+                assert dr.sentence.contains("___") && !dr.hint.is_empty() && dr.forms.len() == 3
+                let flat: Set<str> = Set.new()
+                for f in dr.forms {
+                    assert flat.insert(f.clone())
+                }
             }
         }
     }
