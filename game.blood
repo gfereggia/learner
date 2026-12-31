@@ -42,7 +42,7 @@ pub struct Progress {
     pub cards: Vec<Card>,
 }
 
-/// One round being played: a lesson, practice, unit test, challenge or story. `seconds` is its time limit, 0 for none.
+/// One round being played: a lesson, practice, unit exam, challenge or story. `seconds` is its time limit, 0 for none.
 @derive(std.Json)
 pub struct Session {
     pub lang: str,
@@ -82,23 +82,9 @@ pub fn all_words(lessons: Vec<Lesson>) -> Vec<Word> {
     out
 }
 
-/// Position of unit `u`'s first lesson among all lessons.
-pub fn first_lesson(units: Vec<Unit>, u: u64) -> u64 {
-    let n: u64 = 0
-    for i in 0..u {
-        n += units[i].lessons.len()
-    }
-    n
-}
-
-/// Lesson `i` opens once every earlier lesson is done.
+/// Lesson `i` opens once the one before it is done, and stays open when done itself (an exam may skip ahead).
 pub fn is_open(p: Progress, lessons: Vec<Lesson>, i: u64) -> bool {
-    for j in 0..i {
-        if !p.done.contains(lessons[j].id) {
-            return false
-        }
-    }
-    true
+    i == 0 || p.done.contains(lessons[i - 1].id) || p.done.contains(lessons[i].id)
 }
 
 pub fn start_session(lang: str, id: str, move queue: Vec<Exercise>) -> Session {
@@ -129,7 +115,7 @@ pub fn practice_words(p: Progress, today: i64) -> Vec<str> {
     out
 }
 
-/// The exercises for lesson `id` of course `lang` (or the practice round, unit test, challenge or story), if it may be played on `today`.
+/// The exercises for lesson `id` of course `lang` (or the practice round, unit exam, challenge or story), if it may be played on `today`.
 pub fn plan(lang: str, p: Progress, id: str, seed: u64, today: i64) -> Option<Session> {
     let units = course(lang)
     let lessons = all_lessons(units)
@@ -152,9 +138,6 @@ pub fn plan(lang: str, p: Progress, id: str, seed: u64, today: i64) -> Option<Se
         return .Some(start_session(lang, id, review_exercises(words, pool, lang, mut rng)))
     }
     if tested_unit(id, units.len()) is .Some(u) {
-        if !is_open(p, lessons, first_lesson(units, u)) {
-            return .None
-        }
         return .Some(start_session(lang, id, unit_test_exercises(units[u], lang, mut rng)))
     }
     if id.starts_with("challenge:") {
@@ -267,7 +250,7 @@ priv fn mark_done(mut p: Progress, id: str) {
     }
 }
 
-/// A passed unit test completes the unit's lessons; words never met before come back for practice tomorrow.
+/// A passed unit exam completes the unit's lessons; words never met before come back for practice tomorrow.
 priv fn complete_unit(mut p: Progress, s: Session, today: i64) {
     let units = course(s.lang)
     let .Some(u) = tested_unit(s.lesson, units.len()) else { return }
@@ -493,7 +476,7 @@ priv fn playable_ids(lang: str) -> Vec<str> {
     ids
 }
 
-test "every lesson, unit test, challenge and story can be played perfectly" {
+test "every lesson, unit exam, challenge and story can be played perfectly" {
     for lang in [LATIN, JAPANESE] {
         let p = all_unlocked(lang)
         for id in playable_ids(lang) {

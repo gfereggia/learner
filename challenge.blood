@@ -36,7 +36,7 @@ pub fn unit_done(p: Progress, unit: Unit) -> bool {
     true
 }
 
-/// `"test:3"` -> `.Some(2)`, the unit that test covers.
+/// `"test:3"` -> `.Some(2)`, the unit that exam covers.
 pub fn tested_unit(id: str, units: u64) -> Option<u64> {
     if !id.starts_with("test:") {
         return .None
@@ -62,7 +62,7 @@ priv fn some_drills(drills: Vec<Drill>, n: u64, mut rng: std.rand.Rng) -> Vec<Dr
     if out.len() > n { out.slice(0, n) } else { out }
 }
 
-/// A test over a whole unit: from each lesson three words to write, two drills and two sentences.
+/// An exam over a whole unit: from each lesson three words to write, two drills and two sentences.
 pub fn unit_test_exercises(unit: Unit, lang: str, mut rng: std.rand.Rng) -> Vec<Exercise> {
     let out: Vec<Exercise> = []
     for l in unit.lessons {
@@ -150,21 +150,22 @@ pub fn story_exercises(story: Story, mut rng: std.rand.Rng) -> Vec<Exercise> {
     out
 }
 
-test "a unit test opens with its unit and, once passed, opens the next" {
+test "any unit's exam may be taken at once and, once passed, completes only that unit and opens the next" {
     for lang in [LATIN, JAPANESE] {
         let p = fresh_progress()
-        assert plan(lang, p, "test:2", 1, 10).is_none()
         assert plan(lang, p, "test:0", 1, 10).is_none() && plan(lang, p, "test:99", 1, 10).is_none()
-        let .Some(s) = plan(lang, p, "test:1", 1, 10) else { assert false; return }
+        let .Some(s) = plan(lang, p, "test:3", 1, 10) else { assert false; return }
         play_perfect(mut s)
         assert finish(mut p, s, 10) == TEST_XP
-        assert p.done.contains("1.1") && p.done.contains("1.2") && !p.done.contains("test:1")
-        assert plan(lang, p, "2.1", 1, 10).is_some() && plan(lang, p, "test:2", 1, 10).is_some()
+        assert p.done.len() == 2 && p.done.contains("3.1") && p.done.contains("3.2")
+        assert plan(lang, p, "3.1", 1, 10).is_some() && plan(lang, p, "4.1", 1, 10).is_some()
+        assert plan(lang, p, "1.1", 1, 10).is_some()
+        assert plan(lang, p, "2.1", 1, 10).is_none() && plan(lang, p, "4.2", 1, 10).is_none()
         assert practice_words(p, 11).len() == 12
     }
 }
 
-test "a failed unit test completes nothing" {
+test "a failed unit exam completes nothing" {
     let p = fresh_progress()
     let .Some(s) = plan(LATIN, p, "test:1", 1, 10) else { assert false; return }
     for _ in 0..3 {

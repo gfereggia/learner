@@ -43,9 +43,12 @@ const KIND_LABELS = {
 /** Vibration patterns in ms, on, off, on: a short tap for right, two long buzzes for wrong. */
 const VIBRATIONS = { right: [35], typo: [35], wrong: [120, 70, 120] }
 
+/** Set once the learner has closed the note on how to move ahead. */
+const HINT_KEY = 'learner.hint.v1'
+
 const app = document.getElementById('app')
 
-/** @type {{ engine: any, course: any, progress: any, session: any, reply: any, input: string, pairs: any, built: number[], result: any, tab: string, maxHearts: number, deadline: number, timer: number }} */
+/** @type {{ engine: any, course: any, progress: any, session: any, reply: any, input: string, pairs: any, built: number[], result: any, tab: string, maxHearts: number, deadline: number, timer: number, outline: any, scroll: number }} */
 const state = {
   engine: null,
   course: null,
@@ -60,6 +63,8 @@ const state = {
   maxHearts: 3,
   deadline: 0,
   timer: 0,
+  outline: null,
+  scroll: 0,
 }
 
 /**
@@ -134,6 +139,37 @@ function show(...nodes) {
   window.scrollTo(0, 0)
 }
 
+/**
+ * Ask in a dialog over the page; resolves to the chosen action's `value`, or null when dismissed.
+ * @param {{ title: string, body: any[], actions: { label: string, value: string | null, primary?: boolean }[] }} options
+ */
+function ask({ title, body, actions }) {
+  return new Promise((resolve) => {
+    const dialog = h('dialog', { class: 'sheet', 'aria-labelledby': 'sheet-title' },
+      h('h2', { id: 'sheet-title' }, title),
+      body.map((line) => h('p', {}, line)),
+      actions.map((action) => h('button', {
+        class: action.primary ? 'primary' : 'secondary',
+        autofocus: !!action.primary,
+        onclick: () => {
+          dialog.returnValue = action.value ?? ''
+          dialog.close()
+        },
+      }, action.label)))
+    dialog.addEventListener('click', (event) => {
+      if (event.target === dialog) {
+        dialog.close()
+      }
+    })
+    dialog.addEventListener('close', () => {
+      dialog.remove()
+      resolve(dialog.returnValue || null)
+    })
+    document.body.append(dialog)
+    dialog.showModal()
+  })
+}
+
 function progressBar(fraction) {
   return h('div', { class: 'bar', role: 'progressbar', 'aria-valuemin': 0, 'aria-valuemax': 100, 'aria-valuenow': Math.round(fraction * 100) },
     h('span', { style: `width:${Math.min(100, fraction * 100)}%` }))
@@ -142,6 +178,7 @@ function progressBar(fraction) {
 function openCourse(course) {
   state.course = course
   state.tab = 'lessons'
+  state.scroll = 0
   state.progress = loadProgress(course)
   renderHome()
 }
@@ -179,20 +216,121 @@ function renderHub() {
   )
 }
 
-/** A tappable row on the course page: `state` is locked, open or done, `medal` shows while it is open. */
-function playRow({ state: standing, medal, label, title, about, aboutLang, onclick }) {
+/** A tappable row on the course page: `state` is locked, open or done, `medal` shows while it is open. A locked row explains itself. */
+function playRow({ state: standing, medal, label, title, about, aboutLang, onclick, explain }) {
   const medals = { done: '✓', locked: '🔒' }
   return h('button', {
     class: `lesson ${standing}`,
-    disabled: standing === 'locked',
     'aria-label': `${label} (${standing})`,
-    onclick,
+    onclick: standing === 'locked' ? explain : onclick,
   },
   h('span', { class: 'medal' }, medals[standing] ?? medal),
   h('span', { class: 'info' }, h('strong', {}, title), h('span', { lang: aboutLang }, about)))
 }
 
-/** A unit with its lessons and, while it is open and unfinished, the test that completes it at once. */
+/** The open lesson closest before lesson `id`, or the first open one: what to do next to get there. */
+function nextLesson(id) {
+  let next = null
+  for (const unit of state.outline.units) {
+    for (const lesson of unit.lessons) {
+      if (lesson.id === id) {
+        return next
+      }
+      if (lesson.state === 'open' && (id || !next)) {
+        next = lesson
+      }
+    }
+  }
+  return next
+}
+
+/** Say why something is locked and offer the ways to open it: the next lesson or a unit's exam. */
+async function explainLock({ title, reason, next, unit }) {
+  const actions = []
+  if (unit) {
+    actions.push({ label: `Take the unit ${unit} exam`, value: 'exam', primary: true })
+  }
+  if (next) {
+    actions.push({ label: `Go to lesson ${next.id}`, value: 'lesson', primary: !unit })
+  }
+  const choice = await ask({ title: `🔒 ${title}`, body: reason, actions: [...actions, { label: 'Close', value: null }] })
+  if (choice === 'exam') {
+    offerExam(unit)
+  }
+  if (choice === 'lesson') {
+    startLesson(next.id, next)
+  }
+}
+
+function explainLesson(lesson, unit) {
+  const next = nextLesson(lesson.id)
+  explainLock({
+    title: lesson.title,
+    reason: [
+      `Lessons open one after another. Your next one on the way here is lesson ${next.id}, “${next.title}”.`,
+      `Know this already? Pass the unit ${unit} exam and skip its lessons.`,
+    ],
+    next,
+    unit,
+  })
+}
+
+function explainStory(story) {
+  const unit = Number(story.needs.split('.')[0])
+  explainLock({
+    title: 'This text is locked',
+    reason: [`It uses words up to lesson ${story.needs}, so it opens when that lesson is done.`, `The quick way is the unit ${unit} exam.`],
+    unit,
+  })
+}
+
+function explainChallenge(challenge) {
+  explainLock({
+    title: challenge.title,
+    reason: ['Challenges are built from lessons you have finished. Finish any two lessons, or pass one unit exam, to open them.'],
+    next: nextLesson(),
+  })
+}
+
+/** Say what a unit's exam is before starting it. */
+async function offerExam(number) {
+  const unit = state.outline.units[number - 1]
+  const choice = await ask({
+    title: `Unit ${number} exam`,
+    body: [
+      `Covers: ${unit.lessons.map((lesson) => lesson.title).join(' · ')}.`,
+      'You have three hearts, and most answers are typed. Pass and the whole unit counts as done and the next one opens.',
+      'If you fail you lose nothing, and you can try again as often as you like.',
+    ],
+    actions: [{ label: 'Start the exam', value: 'start', primary: true }, { label: 'Not now', value: null }],
+  })
+  if (choice) {
+    startLesson(`test:${number}`)
+  }
+}
+
+/** How to move ahead, shown until the learner closes it. */
+function howItWorks() {
+  if (localStorage.getItem(HINT_KEY)) {
+    return null
+  }
+  const note = h('section', { class: 'how' },
+    h('strong', {}, 'How to move ahead'),
+    h('ul', {},
+      h('li', {}, 'Each lesson you finish opens the next one.'),
+      h('li', {}, 'To skip a unit, pass its exam. You can take any unit\u2019s exam at any time.'),
+      h('li', {}, 'Tap anything with a 🔒 to see what opens it.')),
+    h('button', {
+      class: 'how-close',
+      onclick: () => {
+        localStorage.setItem(HINT_KEY, '1')
+        note.remove()
+      },
+    }, 'Got it'))
+  return note
+}
+
+/** A unit with its lessons and, until it is finished, the exam that completes it at once. */
 function unitSection(unit, u) {
   const [native, english] = unit.title.split(' · ')
   return h('section', { class: 'unit' },
@@ -206,10 +344,11 @@ function unitSection(unit, u) {
         about: lesson.words.join(' · '),
         aboutLang: state.course.lang,
         onclick: () => startLesson(lesson.id, lesson),
+        explain: () => explainLesson(lesson, u + 1),
       })),
       unit.exam === 'open'
-        ? h('button', { class: 'exam', onclick: () => startLesson(`test:${u + 1}`) },
-          h('span', {}, h('strong', {}, 'Know this already?'), h('span', {}, 'Pass the unit test to jump to the next unit')),
+        ? h('button', { class: 'exam', onclick: () => offerExam(u + 1) },
+          h('span', {}, h('strong', {}, `Unit ${u + 1} exam`), h('span', {}, 'Know this already? Pass it to skip these lessons')),
           h('span', { 'aria-hidden': 'true' }, '⏭'))
         : null))
 }
@@ -225,8 +364,9 @@ function advancedSections(outline, units) {
         medal: icons[challenge.id],
         label: `Challenge: ${challenge.title}`,
         title: challenge.title,
-        about: challenge.state === 'locked' ? 'Opens after two lessons' : challenge.about,
+        about: challenge.state === 'locked' ? 'Finish any two lessons to open' : challenge.about,
         onclick: () => startLesson(challenge.id),
+        explain: () => explainChallenge(challenge),
       })))),
     h('section', { class: 'unit' },
       h('header', { class: 'unit-head' }, h('small', {}, 'Short texts with questions'), h('h2', {}, 'Reading')),
@@ -237,7 +377,11 @@ function advancedSections(outline, units) {
         title: withReadings(story.title),
         about: story.state === 'locked' ? story.about : 'Read and answer',
         onclick: () => startLesson(story.id),
+        explain: () => explainStory(story),
       })))),
+    h('div', { class: 'advanced-note' },
+      h('h2', {}, 'Advanced units'),
+      h('p', {}, 'These open after the last unit in Lessons. In a hurry? Pass any of their exams to skip straight in.')),
     units,
   ]
 }
@@ -246,6 +390,7 @@ function renderHome() {
   stopTimer()
   document.title = `Learner · ${state.course.name}`
   const outline = state.engine.outline({ lang: state.course.lang, progress: state.progress, today: today() })
+  state.outline = outline
   const goalFraction = outline.xp_today / outline.goal
   const goalText = outline.xp_today >= outline.goal ? `Goal reached. ${state.course.goalReached}` : `${outline.xp_today} / ${outline.goal} XP`
 
@@ -258,6 +403,7 @@ function renderHome() {
     'aria-selected': String(state.tab === id),
     onclick: () => {
       state.tab = id
+      state.scroll = 0
       renderHome()
     },
   }, label)
@@ -278,9 +424,11 @@ function renderHome() {
         h('span', {}, `Practice ${outline.practice} word${outline.practice === 1 ? '' : 's'}`), h('span', {}, '→'))
       : null,
     h('div', { class: 'tabs', role: 'tablist' }, tab('lessons', 'Lessons'), tab('advanced', 'Advanced')),
+    howItWorks(),
     state.tab === 'advanced' ? advancedSections(outline, advanced) : main,
     h('footer', { class: 'footer' }, 'Learner keeps your progress on this device. Lesson logic runs in WebAssembly, written in Blood.'),
   )
+  window.scrollTo(0, state.scroll)
 }
 
 /**
@@ -289,16 +437,19 @@ function renderHome() {
  * @param {{ title: string, tip: string }} [card]
  */
 function startLesson(id, card) {
+  if (document.querySelector('.tabs')) {
+    state.scroll = window.scrollY
+  }
   const seed = Math.floor(Math.random() * 2 ** 31)
   try {
     state.session = state.engine.start({ lang: state.course.lang, progress: state.progress, lesson: id, seed, today: today() })
   } catch (error) {
-    alert(`That lesson isn't available yet (${error.message}).`)
+    ask({ title: 'Not available yet', body: [`This can't be started now (${error.message}).`], actions: [{ label: 'Close', value: null, primary: true }] })
     return
   }
   state.maxHearts = state.session.hearts
   if (state.session.seconds) {
-    startTimer(state.session.seconds)
+    startTimer(state.session.seconds * 1000)
   }
   if (card?.tip) {
     renderTip(card)
@@ -308,8 +459,8 @@ function startLesson(id, card) {
 }
 
 /** Start the countdown of a timed round; at zero the round ends where it stands. */
-function startTimer(seconds) {
-  state.deadline = Date.now() + seconds * 1000
+function startTimer(ms) {
+  state.deadline = Date.now() + ms
   state.timer = setInterval(() => {
     const clock = document.getElementById('clock')
     if (clock) {
@@ -377,10 +528,20 @@ function nextExercise() {
   renderLesson()
 }
 
-function quitLesson() {
-  if (confirm('Leave this lesson? Your answers in it will be lost.')) {
+/** Confirm before leaving; the clock of a timed round stands still meanwhile. */
+async function quitLesson() {
+  const left = state.deadline - Date.now()
+  stopTimer()
+  const choice = await ask({
+    title: 'Leave now?',
+    body: ['Your answers in this round will be lost. The progress you already had is safe.'],
+    actions: [{ label: 'Keep going', value: null, primary: true }, { label: 'Leave', value: 'leave' }],
+  })
+  if (choice) {
     state.session = null
     renderHome()
+  } else if (state.session.seconds) {
+    startTimer(left)
   }
 }
 
@@ -645,10 +806,13 @@ function continueLesson() {
 function resultText(session, passed) {
   if (!passed) {
     const title = session.hearts > 0 ? 'Time is up' : 'Out of hearts'
+    if (session.lesson.startsWith('test:')) {
+      return { title, message: 'You lost nothing. Try the exam again, or do the unit\u2019s lessons first.' }
+    }
     return { title, message: session.missed.length ? 'The words you missed are waiting in review. Try again!' : 'So close. Try again!' }
   }
   if (session.lesson.startsWith('test:')) {
-    return { title: 'Unit completed', message: 'The next unit is open. Words you skipped will come up in practice.' }
+    return { title: 'Unit completed', message: 'You can go on from here. Words that were new to you will come up in practice.' }
   }
   let title = 'Lesson complete'
   if (session.lesson === 'review') {
@@ -690,7 +854,7 @@ function finishLesson() {
 }
 
 document.addEventListener('keydown', (event) => {
-  if (!state.session || event.target.tagName === 'TEXTAREA') {
+  if (!state.session || event.target.tagName === 'TEXTAREA' || document.querySelector('dialog[open]')) {
     return
   }
   const ex = currentExercise(state.session)
