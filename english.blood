@@ -1,0 +1,149 @@
+namespace learner
+
+/// The English course (taught from Spanish): units 1-18; the advanced ones are in `english_advanced`.
+pub fn english_units() -> Vec<Unit> {
+    let units = english_01_09()
+    for u in english_10_18() {
+        units.push(u.clone())
+    }
+    units
+}
+
+/// One lowercase word with its contraction spelled out: "don't" -> "do not". The 's of a name is left alone.
+priv fn expand(word: str) -> str {
+    match word {
+        "can't" | "cannot" => return "can not",
+        "won't" => return "will not",
+        "let's" => return "let us",
+        "it's" | "he's" | "she's" | "that's" | "there's" | "here's" | "what's" | "where's" | "who's" | "how's" => {
+            return "${word[0..word.len() - 2]} is"
+        }
+        _ => {}
+    }
+    if word.ends_with("n't") {
+        return "${word[0..word.len() - 3]} not"
+    }
+    if word.ends_with("'m") {
+        return "${word[0..word.len() - 2]} am"
+    }
+    if word.ends_with("'d") {
+        return "${word[0..word.len() - 2]} would"
+    }
+    for short in ["'re are", "'ll will", "'ve have"] {
+        if word.ends_with(short[0..3]) {
+            return "${word[0..word.len() - 3]}${short[3..short.len()]}"
+        }
+    }
+    word.clone()
+}
+
+/// What English forms are compared by: contractions spelled out, case and punctuation dropped.
+pub fn english_key(s: str) -> str {
+    let out: Vec<str> = []
+    for word in bare_words(std.text.ascii_lower_str(s.replace("’", "'"))) {
+        out.push(expand(word))
+    }
+    normalize(std.text.join(out, " "))
+}
+
+/// `english_key`, with the infinitive "to work" the same as "work".
+priv fn without_to(s: str) -> str {
+    let key = english_key(s)
+    if key.starts_with("to ") { key[3..key.len()].clone() } else { key }
+}
+
+/// Grade English written by someone learning it. Articles count, and no typo is forgiven: one letter
+/// is often the grammar being learned (work, works). A missing apostrophe counts as a typo.
+pub fn grade_learned_english(given: str, accepted: Vec<str>) -> Verdict {
+    let g = without_to(given)
+    if g.is_empty() {
+        return .Wrong
+    }
+    let typo = false
+    for a in accepted {
+        if without_to(a) == g {
+            return .Right
+        }
+        if normalize(a) == normalize(given) {
+            typo = true
+        }
+    }
+    if typo { .Typo } else { .Wrong }
+}
+
+/// What Spanish answers are compared by: no accents, articles or yo and nosotros, and vos forms as tú forms.
+/// An accented él stays apart from the article el, so that "él trabaja" is never taken for "ella trabaja".
+priv fn spanish_key(s: str) -> str {
+    let kept: Vec<str> = []
+    for word in bare_words(s) {
+        if word == "él" || word == "Él" {
+            kept.push("(él)")
+            continue
+        }
+        let t = normalize(word)
+        match t {
+            "el" | "la" | "los" | "las" | "un" | "una" | "unos" | "unas" | "yo" | "nosotros" | "nosotras" => {}
+            "vos" => kept.push("tu"),
+            "sos" => kept.push("eres"),
+            "tenes" => kept.push("tienes"),
+            "queres" => kept.push("quieres"),
+            "podes" => kept.push("puedes"),
+            "vivis" => kept.push("vives"),
+            _ => kept.push(t.clone()),
+        }
+    }
+    std.text.join(kept, " ")
+}
+
+/// `s` without a pronoun at its start, which Spanish may leave out: "ella trabaja" -> "trabaja".
+priv fn without_subject(s: str) -> str {
+    let words = bare_words(std.text.ascii_lower_str(s))
+    match words.get_cloned(0) ?? "" {
+        "tú" | "él" | "usted" | "ustedes" | "ella" | "ellos" | "ellas" => std.text.join(words.slice(1, words.len()), " "),
+        _ => s.clone(),
+    }
+}
+
+/// Grade a translation into Spanish. No typo is forgiven: one letter often changes who or when (trabajo, trabaja).
+pub fn grade_spanish(given: str, accepted: Vec<str>) -> Verdict {
+    let g = spanish_key(given)
+    if g.is_empty() {
+        return .Wrong
+    }
+    for a in accepted {
+        if spanish_key(a) == g || spanish_key(without_subject(a)) == g {
+            return .Right
+        }
+    }
+    .Wrong
+}
+
+test "contractions equal their long forms, and a possessive is not one" {
+    for given in ["I'm not late", "I am not late.", "I’m not late"] {
+        assert grade_learned_english(given, ["I am not late"]) == .Right
+    }
+    assert grade_learned_english("She can't swim", ["she cannot swim"]) == .Right
+    assert grade_learned_english("They won't come", ["they will not come"]) == .Right
+    assert grade_learned_english("We've finished and they're here", ["we have finished and they are here"]) == .Right
+    assert grade_learned_english("this is Tom is car", ["this is Tom's car"]) == .Wrong
+}
+
+test "learned english needs its articles and exact spelling, a missing apostrophe is a typo" {
+    assert grade_learned_english("I am student", ["I am a student"]) == .Wrong
+    assert grade_learned_english("she work", ["she works"]) == .Wrong
+    assert grade_learned_english("to work", ["work"]) == .Right
+    assert grade_learned_english("I dont know", ["I don't know"]) == .Typo
+    assert grade_learned_english("", ["yes"]) == .Wrong
+}
+
+test "spanish answers may drop accents, articles and the subject, and may use vos" {
+    assert grade_spanish("Ella esta en casa", ["ella está en la casa"]) == .Right
+    assert grade_spanish("Está en la casa", ["ella está en la casa"]) == .Right
+    assert grade_spanish("Él está en la casa", ["ella está en la casa"]) == .Wrong
+    for given in ["Él es mi amigo", "el es mi amigo", "es mi amigo"] {
+        assert grade_spanish(given, ["él es mi amigo"]) == .Right
+    }
+    assert grade_spanish("¿Vos tenés leche?", ["tienes leche", "tú tienes leche"]) == .Right
+    assert grade_spanish("casa", ["tu casa"]) == .Wrong
+    assert grade_spanish("yo trabaja", ["trabajo"]) == .Wrong
+}

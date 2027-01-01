@@ -1,6 +1,6 @@
 namespace learner
 
-/// A question about a story, in English; the first option is right.
+/// A question about a story, in the learner's own language; the first option is right.
 pub struct Question { pub ask: str, pub options: Vec<str> }
 
 /// A short text to read. It opens once lesson `needs` is done; `gloss` explains words the course has not taught.
@@ -16,6 +16,7 @@ pub fn stories(lang: str) -> Vec<Story> {
     match lang {
         "la" => latin_stories(),
         "ja" => japanese_stories(),
+        "en" => english_stories(),
         _ => [],
     }
 }
@@ -314,6 +315,161 @@ pub fn japanese_advanced() -> Vec<Unit> {
     ]
 }
 
+/// English units 19-21: comparing, the present perfect, conditions and the passive.
+pub fn english_advanced() -> Vec<Unit> {
+    [
+        Unit { title: "Comparing · Comparar", lessons: [
+            grammar("19.1", "Más grande y mejor", """
+                Los adjetivos cortos llevan -er y los largos llevan more delante. Que es than:
+                | big | bigger | más grande |
+                | cheap | cheaper | más barato |
+                | easy | easier | más fácil |
+                | expensive | more expensive | más caro |
+                | good | better | mejor |
+                | bad | worse | peor |
+                Nunca se usan los dos juntos: no existe "more bigger".
+                """, [
+                w("bigger", "más grande"),
+                w("cheaper", "más barato"),
+                w("better", "mejor"),
+                w("worse", "peor"),
+                w("than", "que (al comparar)"),
+                w("expensive", "caro"),
+            ], [
+                d("A train is ___ than a horse.", "más rápido", "faster|more fast|fast"),
+                d("This shop is ___ expensive.", "más", "more|most|much"),
+                d("Your English is ___ than my English.", "mejor", "better|gooder|more good"),
+            ], [
+                s("My house is bigger than your house.|My house is bigger than yours.|My house is larger than your house.|My house is larger than yours.", "Mi casa es más grande que tu casa.|Mi casa es más grande que la tuya|Mi casa es más grande que su casa|Mi casa es más grande que la suya"),
+                s("Tea is better than coffee.", "El té es mejor que el café."),
+                s("This car is more expensive than my house.", "Este coche es más caro que mi casa.|Este auto es más caro que mi casa|Este carro es más caro que mi casa"),
+            ]),
+            grammar("19.2", "El mejor de todos", """
+                El más de todos lleva the y -est, o the most con los adjetivos largos:
+                | big | the biggest | el más grande |
+                | easy | the easiest | el más fácil |
+                | beautiful | the most beautiful | el más hermoso |
+                | good | the best | el mejor |
+                | bad | the worst | el peor |
+                Del mundo es in the world, no "of the world".
+                """, [
+                w("best", "el mejor"),
+                w("worst", "el peor"),
+                w("most", "la mayoría, el más"),
+                w("world", "mundo"),
+                w("easy", "fácil"),
+                w("difficult", "difícil"),
+            ], [
+                d("It is the ___ car in the shop.", "más barato", "cheapest|cheaper|most cheap"),
+                d("It is the ___ beautiful park.", "más", "most|more|best"),
+                d("He is the ___ doctor in the city.", "mejor", "best|better|goodest"),
+            ], [
+                s("She is my best friend.", "Ella es mi mejor amiga.|Ella es mi mejor amigo"),
+                s("It is the biggest city in the world.|It is the largest city in the world.", "Es la ciudad más grande del mundo.|Es la mayor ciudad del mundo"),
+                s("English is not difficult.|English is not hard.", "El inglés no es difícil."),
+            ]),
+        ]},
+        Unit { title: "Have you ever? · Del pasado a hoy", lessons: [
+            grammar("20.1", "Lo he visto", """
+                Have o has con el participio une el pasado con el presente. No importa cuándo pasó:
+                | I have seen it | lo he visto, ya lo vi |
+                | she has finished | ella ha terminado, ya terminó |
+                | have you ever been there? | ¿has estado ahí alguna vez? |
+                En los verbos regulares el participio termina en -ed. Los irregulares se aprenden:
+                | be | was | been |
+                | see | saw | seen |
+                | do | did | done |
+                Con yesterday o last year se usa el pasado simple, nunca have.
+                """, [
+                w("been", "sido, estado"),
+                w("seen", "visto"),
+                w("done", "hecho (de do)"),
+                w("ever", "alguna vez"),
+                w("already", "ya"),
+                w("yet", "todavía (al negar)"),
+            ], [
+                d("I have ___ that movie.", "visto", "seen|saw|see"),
+                d("Tom ___ finished.", "ha", "has|have|is"),
+                d("Have you ___ been here?", "alguna vez", "ever|never|yet"),
+            ], [
+                s("I have seen that movie.|I have seen that film.", "He visto esa película.|Vi esa película|Ya vi esa película|Ya he visto esa película|Yo he visto esa película"),
+                s("Have you ever been to Japan?", "¿Has estado alguna vez en Japón?|¿Alguna vez has estado en Japón?|¿Tú has estado alguna vez en Japón?|¿Alguna vez estuviste en Japón?|¿Estuviste alguna vez en Japón?|¿Ha estado alguna vez en Japón?|¿Alguna vez fuiste a Japón?|¿Has ido alguna vez a Japón?"),
+                s("She has not finished yet.|She's not finished yet.", "Ella todavía no ha terminado.|Ella aún no ha terminado|Ella no ha terminado todavía|Ella no ha terminado aún|Ella todavía no terminó|Ella aún no terminó|Ella no terminó todavía|Todavía no ha terminado ella"),
+            ]),
+            grammar("20.2", "Desde hace años", """
+                Lo que empezó antes y sigue hoy va con have. For da la duración y since el comienzo:
+                | for two years | desde hace dos años |
+                | since yesterday | desde ayer |
+                I have lived here for two years: vivo aquí desde hace dos años. En español va en presente, en inglés no.
+                Ago es hace, y va con el pasado simple: two years ago, hace dos años.
+                """, [
+                w("for", "durante, para"),
+                w("since", "desde"),
+                w("ago", "hace (tiempo atrás)"),
+                w("still", "todavía (sigue igual)"),
+                w("move", "mudarse, mover"),
+                w("lived", "vivido, vivió"),
+            ], [
+                d("I have worked here ___ last year.", "desde", "since|for|ago"),
+                d("We have been friends ___ ten years.", "desde hace", "for|since|ago"),
+                d("I ___ him two years ago.", "vi", "saw|have seen|seen"),
+            ], [
+                s("I have lived here for two years.|I have been living here for two years.", "Vivo aquí desde hace dos años.|Hace dos años que vivo aquí|He vivido aquí durante dos años|He vivido aquí por dos años|He vivido aquí dos años|Llevo dos años viviendo aquí|Vivo acá desde hace dos años|Hace dos años que vivo acá"),
+                s("We moved two years ago.|Two years ago we moved.", "Nos mudamos hace dos años.|Hace dos años nos mudamos|Hace dos años que nos mudamos"),
+                s("She has worked here since last year.|She has been working here since last year.", "Ella trabaja aquí desde el año pasado.|Ella ha trabajado aquí desde el año pasado|Ella trabaja acá desde el año pasado|Ella está trabajando aquí desde el año pasado"),
+            ]),
+        ]},
+        Unit { title: "If and by · Condiciones y voz pasiva", lessons: [
+            grammar("21.1", "Si llueve", """
+                Si algo es posible: if con presente, y will en la otra parte:
+                | if it rains, I will stay | si llueve, me quedaré |
+                Si es imaginario: if con pasado, y would en la otra parte:
+                | if I had money, I would travel | si tuviera dinero, viajaría |
+                Will y would no van en la parte de if. Para todos se puede decir were: if I were you, yo que tú.
+                """, [
+                w("if", "si (condición)"),
+                w("would", "(marca el condicional: -ría)"),
+                w("stay", "quedarse"),
+                w("happen", "pasar, suceder"),
+                w("win", "ganar"),
+                w("enough", "suficiente"),
+            ], [
+                d("If he ___, we will start.", "viene", "comes|will come|come"),
+                d("If I ___ you, I would study.", "fuera", "were|am|will be"),
+                d("If she had money, she ___ travel.", "viajaría", "would|will|did"),
+            ], [
+                s("If it rains, I will stay at home.|I will stay at home if it rains.|If it rains, I will stay home.|I will stay home if it rains.", "Si llueve, me quedaré en casa.|Si llueve me quedo en casa|Si llueve me voy a quedar en casa|Si llueve voy a quedarme en casa|Me quedaré en casa si llueve|Me quedo en casa si llueve"),
+                s("If I had money, I would travel.|I would travel if I had money.", "Si tuviera dinero, viajaría.|Si tuviese dinero viajaría|Si yo tuviera dinero viajaría|Si tuviera plata viajaría|Viajaría si tuviera dinero"),
+                s("What will happen?", "¿Qué pasará?|¿Qué va a pasar?|¿Qué sucederá?|¿Qué va a suceder?|¿Qué ocurrirá?|¿Qué va a ocurrir?"),
+            ]),
+            grammar("21.2", "Fue construido", """
+                La voz pasiva es to be con el participio. By dice quién lo hizo:
+                | it is made in Japan | se fabrica en Japón |
+                | it was built last year | fue construido el año pasado |
+                | it was written by a woman | fue escrito por una mujer |
+                Que es who para personas y which para cosas. That vale para las dos:
+                | the man who called | el hombre que llamó |
+                | the car which I bought | el auto que compré |
+                """, [
+                w("made", "fabricado, hecho (de make)"),
+                w("built", "construido"),
+                w("written", "escrito"),
+                w("by", "por (quien lo hace)"),
+                w("which", "que, cuál (cosas)"),
+                w("century", "siglo"),
+            ], [
+                d("These cars are ___ in Japan.", "fabricados", "made|make|making"),
+                d("The book was ___ last year.", "escrito", "written|wrote|write"),
+                d("The woman ___ lives here is a doctor.", "que", "who|which|what"),
+            ], [
+                s("This book was written by a woman.", "Este libro fue escrito por una mujer.|Este libro lo escribió una mujer"),
+                s("The bridge was built last year.", "El puente fue construido el año pasado.|El puente se construyó el año pasado|El puente lo construyeron el año pasado|Construyeron el puente el año pasado"),
+                s("The man who called is my father.|The man that called is my father.|The man who called is my dad.", "El hombre que llamó es mi padre.|El hombre que llamó es mi papá"),
+            ]),
+        ]},
+    ]
+}
+
 priv fn latin_stories() -> Vec<Story> {
     [
         Story { id: "read:1", title: "Marcus et canis", needs: "9.2", text: """
@@ -416,8 +572,63 @@ priv fn japanese_stories() -> Vec<Story> {
     ]
 }
 
+priv fn english_stories() -> Vec<Story> {
+    [
+        Story { id: "read:1", title: "Sara's cat", needs: "5.2", text: """
+            Hello! My name is Sara. This is my house.
+            I have a small cat. His name is Milo.
+            Milo is beautiful, but he is not fast. He is old.
+            In the morning I drink coffee with milk. Milo and I eat eggs.
+            My brother is Tom. His dog is big and fast. Milo and the dog are not friends!
+            """, gloss: "have: tengo\nbut: pero\nin the morning: a la mañana\nnot: no", questions: [
+            q("¿Cómo es Milo?", "Viejo y hermoso|Grande y rápido|Nuevo y pequeño"),
+            q("¿Qué bebe Sara?", "Café con leche|Té con leche|Agua"),
+            q("¿De quién es el perro?", "De Tom|De Sara|De Milo"),
+            q("¿Qué comen Sara y Milo?", "Huevos|Pan|Pescado"),
+        ]},
+        Story { id: "read:2", title: "A small city", needs: "10.2", text: """
+            Marcos lives in a small city near a river. There is an old bridge and there are two parks.
+            He works in a shop behind the station. He doesn't have a car, so he goes to work by train.
+            There aren't many people in the city, and Marcos knows them all.
+            At night he reads or cooks with his sister. They never eat late.
+            Does he want to live in a big city? No, he doesn't!
+            """, gloss: "so: así que\nby train: en tren\nthem all: a todos\ncooks: cocina", questions: [
+            q("¿Dónde trabaja Marcos?", "En una tienda|En la estación|En un parque"),
+            q("¿Por qué va en tren?", "No tiene auto|Le queda lejos el puente|Trabaja de noche"),
+            q("¿Cómo es la ciudad?", "Tiene poca gente|Tiene muchos autos|No tiene parques"),
+            q("¿Qué piensa de vivir en una ciudad grande?", "No quiere|Quiere, pero no tiene dinero|Se va el año que viene"),
+        ]},
+        Story { id: "read:3", title: "The lost key", needs: "15.2", text: """
+            Yesterday Julia came home late. It was cold and she was tired.
+            She opened her bag, but the key wasn't there!
+            She called her brother, but he didn't answer. He was at a party.
+            Then she saw her cat behind the window. The key was on the table, next to the cat.
+            Why was the key there? Because Julia didn't take it in the morning.
+            In the end she slept in her friend's house.
+            """, gloss: "lost: perdida\nanswer: contestar\nthen: entonces\ntake: llevar\nin the end: al final\nslept: durmió", questions: [
+            q("¿Cómo estaba Julia?", "Cansada|Enferma|Feliz"),
+            q("¿Por qué no contestó su hermano?", "Estaba en una fiesta|Estaba durmiendo|Estaba trabajando"),
+            q("¿Dónde estaba la llave?", "Sobre la mesa|En el bolso|Detrás de la puerta"),
+            q("¿Dónde durmió Julia?", "En la casa de una amistad|En su casa|En la casa de su hermano"),
+        ]},
+        Story { id: "read:4", title: "The fox and the grapes", needs: "21.2", text: """
+            A fox had not eaten since the day before. She was walking near an old house which had been built on a hill.
+            There she saw the most beautiful grapes in the world.
+            "If I jump, I will reach them," she thought. She jumped once, twice, ten times. The grapes were higher than her best jump.
+            A bird who was watching asked: "Haven't you finished yet?"
+            "I don't want them," the fox answered. "They are green. If they were good, I would try again."
+            It is easy to hate what you cannot have.
+            """, gloss: "fox: zorra\ngrapes: uvas\nhill: colina\njump: saltar, salto\nreach: alcanzar\nthought: pensó\nonce, twice: una vez, dos veces\nhigher: más alto\ngreen: verdes\nagain: otra vez", questions: [
+            q("¿Cuándo había comido la zorra por última vez?", "El día anterior|Esa mañana|Hacía una semana"),
+            q("¿Por qué no alcanzó las uvas?", "Estaban demasiado altas|Las comió el pájaro|Estaba cansada de caminar"),
+            q("¿Qué dijo la zorra de las uvas?", "Que estaban verdes|Que eran las mejores|Que eran del pájaro"),
+            q("¿Qué enseña la fábula?", "Despreciamos lo que no podemos tener|Hay que levantarse temprano|La práctica hace al maestro"),
+        ]},
+    ]
+}
+
 test "every story opens after a real lesson and its questions have three distinct options" {
-    for lang in [LATIN, JAPANESE] {
+    for lang in languages() {
         let ids: Vec<str> = []
         for l in all_lessons(course(lang)) {
             ids.push(l.id.clone())

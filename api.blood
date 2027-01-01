@@ -11,9 +11,9 @@ pub struct LessonCard { pub id: str, pub title: str, pub state: str, pub words: 
 @derive(std.Json)
 pub struct UnitCard { pub title: str, pub lessons: Vec<LessonCard>, pub exam: str, pub advanced: bool }
 
-/// A challenge or a story; `needs` is the lesson that opens a story, "" for a challenge.
+/// A challenge or a story; `needs` is the lesson that opens a story. A challenge has no title or needs (""), the browser names it by `id`.
 @derive(std.Json)
-pub struct ExtraCard { pub id: str, pub title: str, pub about: str, pub needs: str, pub state: str }
+pub struct ExtraCard { pub id: str, pub title: str, pub needs: str, pub state: str }
 
 @derive(std.Json)
 pub struct Outline {
@@ -88,12 +88,11 @@ pub fn outline(req: OutlineRequest) -> Outline {
     let ready = done_lessons(p, lessons).len() >= CHALLENGE_AFTER
     let trials: Vec<ExtraCard> = []
     for c in challenges() {
-        trials.push(ExtraCard { id: c.id.clone(), title: c.title.clone(), about: c.about.clone(), needs: "", state: state_of(p.done.contains(c.id), ready) })
+        trials.push(ExtraCard { id: c.clone(), title: "", needs: "", state: state_of(p.done.contains(c), ready) })
     }
     let texts: Vec<ExtraCard> = []
     for st in stories(req.lang) {
-        let about = "Opens after lesson ${st.needs}"
-        texts.push(ExtraCard { id: st.id.clone(), title: st.title.clone(), about, needs: st.needs.clone(), state: state_of(p.done.contains(st.id), p.done.contains(st.needs)) })
+        texts.push(ExtraCard { id: st.id.clone(), title: st.title.clone(), needs: st.needs.clone(), state: state_of(p.done.contains(st.id), p.done.contains(st.needs)) })
     }
     Outline {
         units,
@@ -255,5 +254,7 @@ test "the api serves each course and reads kana" {
     let progress = new_text()
     assert outline_text("{\"lang\":\"ja\",\"progress\":${progress},\"today\":20}").contains("こんにちは")
     assert start_text("{\"lang\":\"xx\",\"progress\":${progress},\"lesson\":\"1.1\",\"seed\":1,\"today\":20}").contains("locked")
+    let english = outline_text("{\"lang\":\"en\",\"progress\":${progress},\"today\":20}")
+    assert english.contains("goodbye")
     assert romaji_text("{\"word\":\"ねこ\"}") == "{\"romaji\":\"neko\"}"
 }

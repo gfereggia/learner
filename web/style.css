@@ -70,7 +70,9 @@ button:disabled { cursor: default; }
 .brand img { width: 36px; height: 36px; border-radius: 9px; }
 .brand h1 { font-size: 1.45rem; color: var(--red); }
 
-.stats { display: flex; gap: 8px; }
+.stats { display: flex; align-items: center; gap: 8px; }
+
+.ui-switch { min-height: 44px; padding: 0 6px; white-space: nowrap; font-size: 0.9rem; font-weight: 700; color: var(--red); }
 
 .stat {
   display: flex;

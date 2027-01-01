@@ -1,7 +1,7 @@
 {
   "name": "Learner",
   "short_name": "Learner",
-  "description": "Learn Latin or Japanese in short daily lessons. Works offline.",
+  "description": "Learn Latin, Japanese or English in short daily lessons. Works offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",

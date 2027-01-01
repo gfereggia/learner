@@ -468,7 +468,7 @@ priv fn playable_ids(lang: str) -> Vec<str> {
         ids.push("test:${i + 1}")
     }
     for c in challenges() {
-        ids.push(c.id.clone())
+        ids.push(c.clone())
     }
     for st in stories(lang) {
         ids.push(st.id.clone())
@@ -477,7 +477,7 @@ priv fn playable_ids(lang: str) -> Vec<str> {
 }
 
 test "every lesson, unit exam, challenge and story can be played perfectly" {
-    for lang in [LATIN, JAPANESE] {
+    for lang in languages() {
         let p = all_unlocked(lang)
         for id in playable_ids(lang) {
             let .Some(s) = plan(lang, p, id, 7, 1) else { assert false; return }
@@ -489,7 +489,8 @@ test "every lesson, unit exam, challenge and story can be played perfectly" {
 }
 
 test "random play keeps the game rules" (seed: u64, mut random: std.Tape) {
-    let lang = if random.pick(2) == 0 { LATIN } else { JAPANESE }
+    let langs = languages()
+    let lang: str = langs[random.pick(langs.len())].clone()
     let ids = playable_ids(lang)
     let id: str = ids[random.pick(ids.len())].clone()
     let p = all_unlocked(lang)

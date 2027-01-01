@@ -1,0 +1,432 @@
+namespace learner
+
+/// English units 1-9: to be, articles, plurals, the present simple and there is.
+pub fn english_01_09() -> Vec<Unit> {
+    [
+        Unit { title: "Greetings · Saludos", lessons: [
+            grammar("1.1", "Hola y adiós", """
+                En inglés los signos ? y ! van solo al final: no existen ¿ ni ¡.
+                Hi es lo mismo que hello, pero más informal. Thanks es más corto que thank you.
+                Las letras no siempre suenan como se escriben. Aprende cada palabra con su ortografía, letra por letra.
+                """, [
+                w("hello", "hola"),
+                w("goodbye", "adiós|chau"),
+                w("please", "por favor"),
+                w("thank you", "gracias"),
+                w("yes", "sí"),
+                w("no", "no"),
+            ], [
+                d("Yes, ___.", "por favor", "please|hello|goodbye"),
+                d("No, ___ you.", "gracias", "thank|thanks|please"),
+                d("___, Sara. See you tomorrow!", "adiós", "Goodbye|Hello|Please"),
+            ], [
+                s("Hello, Sara.|Hi, Sara.", "Hola, Sara."),
+                s("Yes, please.", "Sí, por favor."),
+                s("No, thank you.|No, thanks.", "No, gracias."),
+            ]),
+            grammar("1.2", "¿Quién eres?", """
+                El verbo to be significa ser y también estar:
+                | I am | yo soy, estoy | I'm |
+                | you are | tú eres, estás | you're |
+                | he is | él es, está | he's |
+                | she is | ella es, está | she's |
+                | it is | es, está (cosas y animales) | it's |
+                | we are | nosotros somos, estamos | we're |
+                | they are | ellos son, están | they're |
+                El sujeto nunca se omite: "soy Tom" es I am Tom, no "am Tom".
+                I (yo) siempre se escribe con mayúscula. You vale para tú, vos, usted y ustedes.
+                """, [
+                w("I", "yo"),
+                w("you", "tú, vos, usted, ustedes"),
+                w("am", "soy, estoy"),
+                w("are", "eres, son, estás, están"),
+                w("is", "es, está"),
+                w("name", "nombre"),
+            ], [
+                d("I ___ Tom.", "soy", "am|is|are"),
+                d("You ___ Sara.", "eres", "are|am|is"),
+                d("My name ___ Julia.", "es", "is|are|am"),
+                d("___ am Marcos.", "yo", "I|You|My"),
+            ], [
+                s("I am Marcos.", "Soy Marcos.|Yo soy Marcos|Estoy Marcos"),
+                s("My name is Julia.", "Mi nombre es Julia.|Me llamo Julia"),
+                s("Are you Tom?", "¿Eres Tom?|¿Tú eres Tom?|¿Eres tú Tom?|¿Es usted Tom?|¿Usted es Tom?"),
+            ]),
+        ]},
+        Unit { title: "Family · La familia", lessons: [
+            grammar("2.1", "Padres y hermanos", """
+                My (mi, mis) y your (tu, tus, su) no cambian en plural:
+                | my brother | mi hermano |
+                | my brothers | mis hermanos |
+                | your sister | tu hermana |
+                Mom (en Estados Unidos) y mum (en el Reino Unido) quieren decir mamá. Dad es papá.
+                """, [
+                w("father", "padre"),
+                w("mother", "madre"),
+                w("brother", "hermano"),
+                w("sister", "hermana"),
+                w("my", "mi, mis"),
+                w("your", "tu, tus, su (de usted)"),
+            ], [
+                d("___ father is Tom.", "mi", "My|I|Me"),
+                d("___ sister is Sara.", "tu", "Your|You|You're"),
+                d("Julia ___ my sister.", "es", "is|am|are"),
+            ], [
+                s("My mother is Julia.|My mom is Julia.|My mum is Julia.", "Mi madre es Julia.|Mi mamá es Julia"),
+                s("Your sister is Sara.", "Tu hermana es Sara.|Su hermana es Sara"),
+                s("Marcos is my brother.", "Marcos es mi hermano."),
+            ]),
+            grammar("2.2", "Él y ella", """
+                Él es he y ella es she. Su depende de quién es el dueño:
+                | his | su (de él) |
+                | her | su (de ella) |
+                Tom and his sister: Tom y su hermana. Julia and her sister: Julia y su hermana.
+                Friend vale para amigo y amiga: la mayoría de las palabras no tienen género.
+                """, [
+                w("he", "él"),
+                w("she", "ella"),
+                w("his", "su (de él)"),
+                w("her", "su (de ella)"),
+                w("friend", "amigo, amiga"),
+                w("and", "y"),
+            ], [
+                d("___ is my mother.", "ella", "She|He|Her"),
+                d("Julia and ___ brother are friends.", "su (de Julia)", "her|his|she"),
+                d("Tom is my friend. ___ sister is Sara.", "su (de Tom)", "His|Her|He"),
+            ], [
+                s("He is my friend.", "Él es mi amigo."),
+                s("She is his sister.", "Ella es la hermana de él.|Ella es la hermana de el|Ella es su hermana"),
+                s("Tom and Sara are friends.|Sara and Tom are friends.", "Tom y Sara son amigos.|Sara y Tom son amigos"),
+            ]),
+        ]},
+        Unit { title: "Things · Las cosas", lessons: [
+            grammar("3.1", "Un, una, este y ese", """
+                Un y una son a. Antes de un sonido de vocal se usa an:
+                | a book | un libro |
+                | an apple | una manzana |
+                This es lo que está cerca y that lo que está lejos.
+                Con una cosa el sujeto es it: it is a book, es un libro.
+                """, [
+                w("this", "este, esta, esto"),
+                w("that", "ese, esa, eso"),
+                w("book", "libro"),
+                w("apple", "manzana"),
+                w("pen", "bolígrafo"),
+                w("bag", "bolso, bolsa"),
+            ], [
+                d("This is ___ apple.", "una", "an|a|am"),
+                d("That is ___ book.", "un", "a|an|am"),
+                d("___ is my pen.", "este (aquí cerca)", "This|That|He"),
+            ], [
+                s("This is a book.", "Este es un libro.|Esto es un libro"),
+                s("That is an apple.", "Esa es una manzana.|Eso es una manzana|Aquella es una manzana|Aquello es una manzana"),
+                s("This is my bag.", "Este es mi bolso.|Esta es mi bolsa|Esto es mi bolso|Esta es mi cartera|Esta es mi mochila"),
+            ]),
+            grammar("3.2", "En casa", """
+                The es el, la, los y las: nunca cambia.
+                | the door | la puerta |
+                | the doors | las puertas |
+                En tiene varias traducciones. In es dentro de algo y on es sobre una superficie:
+                | in the room | en la habitación |
+                | on the table | en la mesa, sobre la mesa |
+                """, [
+                w("house", "casa"),
+                w("room", "habitación, cuarto"),
+                w("door", "puerta"),
+                w("window", "ventana"),
+                w("table", "mesa"),
+                w("chair", "silla"),
+            ], [
+                d("The pen is ___ the table.", "sobre", "on|in|an"),
+                d("The chair is ___ the room.", "dentro de", "in|on|an"),
+                d("This is ___ door.", "la", "the|a|an"),
+            ], [
+                s("The book is on the table.", "El libro está sobre la mesa.|El libro está en la mesa|El libro está encima de la mesa|El libro está arriba de la mesa"),
+                s("The chair is in the room.", "La silla está en la habitación.|La silla está en el cuarto|La silla está en la pieza"),
+                s("This is my house.", "Esta es mi casa.|Esto es mi casa"),
+            ]),
+        ]},
+        Unit { title: "Animals · Los animales", lessons: [
+            grammar("4.1", "Gatos y perros", """
+                El plural lleva -s, o -es después de s, x, ch y sh:
+                | cat | cats |
+                | dog | dogs |
+                | box (caja) | boxes |
+                Fish no cambia: one fish, two fish.
+                This y that también tienen plural: these (estos) y those (esos).
+                Para hablar en general no se usa the: cats are animals, los gatos son animales.
+                """, [
+                w("cat", "gato"),
+                w("dog", "perro"),
+                w("bird", "pájaro"),
+                w("horse", "caballo"),
+                w("fish", "pez, pescado"),
+                w("these", "estos, estas"),
+            ], [
+                d("My ___ are on the table.", "gatos", "cats|cat|cates"),
+                d("___ are my birds.", "estos", "These|This|That"),
+                d("The dogs ___ in the house.", "están", "are|is|am"),
+            ], [
+                s("These are my dogs.", "Estos son mis perros.|Estas son mis perras"),
+                s("The cats are in the house.", "Los gatos están en la casa.|Las gatas están en la casa"),
+                s("The bird is on the chair.", "El pájaro está sobre la silla.|El pájaro está en la silla|El pájaro está encima de la silla|El ave está en la silla|El ave está sobre la silla"),
+            ]),
+            grammar("4.2", "Grande y pequeño", """
+                El adjetivo va antes del sustantivo y no cambia nunca:
+                | a big dog | un perro grande |
+                | big dogs | perros grandes |
+                | the house is big | la casa es grande |
+                """, [
+                w("big", "grande"),
+                w("small", "pequeño"),
+                w("new", "nuevo"),
+                w("old", "viejo, antiguo"),
+                w("fast", "rápido"),
+                w("beautiful", "hermoso, bonito"),
+            ], [
+                d("These are ___ dogs.", "grandes", "big|bigs|biges"),
+                d("This is a ___.", "casa nueva", "new house|house new|news house"),
+                d("The horses are ___.", "rápidos", "fast|fasts|fastes"),
+            ], [
+                s("The horse is fast.", "El caballo es rápido."),
+                s("This is a big dog.|This is a large dog.", "Este es un perro grande.|Esto es un perro grande|Este es un gran perro"),
+                s("My cat is small.|My cat is little.", "Mi gato es pequeño.|Mi gata es pequeña|Mi gato es chico|Mi gata es chica|Mi gato es chiquito"),
+            ]),
+        ]},
+        Unit { title: "Food · La comida", lessons: [
+            grammar("5.1", "Comer y beber", """
+                En presente el verbo es igual para casi todos:
+                | I eat | como |
+                | you eat | comes |
+                | we eat | comemos |
+                | they eat | comen |
+                Como el verbo no muestra la persona, hay que decir siempre I, you, we o they.
+                Para hablar en general no hay artículo: I eat bread, como pan.
+                """, [
+                w("eat", "comer"),
+                w("drink", "beber, tomar"),
+                w("bread", "pan"),
+                w("water", "agua"),
+                w("milk", "leche"),
+                w("rice", "arroz"),
+            ], [
+                d("I ___ milk.", "bebo", "drink|am drink|drinks"),
+                d("We ___ rice.", "comemos", "eat|are eat|eats"),
+                d("___ drink water.", "nosotros", "We|He|She"),
+            ], [
+                s("I eat bread.", "Como pan.|Yo como pan"),
+                s("We drink water.", "Bebemos agua.|Tomamos agua"),
+                s("My friends eat rice.", "Mis amigos comen arroz.|Mis amigas comen arroz"),
+            ]),
+            grammar("5.2", "En la cafetería", """
+                I want es quiero. Para pedir con cortesía se dice I would like, o I'd like: quisiera, me gustaría.
+                En inglés se pide con please casi siempre.
+                | I would like a coffee, please. | Quisiera un café, por favor. |
+                """, [
+                w("coffee", "café"),
+                w("tea", "té"),
+                w("cake", "pastel, torta"),
+                w("egg", "huevo"),
+                w("want", "querer"),
+                w("with", "con"),
+            ], [
+                d("I ___ like a coffee.", "quisiera", "would|want|am"),
+                d("I want tea ___ milk.", "con", "with|and|in"),
+                d("I want ___ egg.", "un", "an|a|am"),
+            ], [
+                s("I want a coffee.", "Quiero un café."),
+                s("I would like tea with milk.|I would like a tea with milk.", "Quisiera té con leche.|Me gustaría té con leche|Querría té con leche|Me gustaría tomar té con leche|Quisiera tomar té con leche"),
+                s("I want eggs and bread, please.", "Quiero huevos y pan, por favor.|Por favor quiero huevos y pan"),
+            ]),
+        ]},
+        Unit { title: "Numbers and time · Los números y la hora", lessons: [
+            grammar("6.1", "Del uno al doce", """
+                | one | two | three | four | five | six |
+                | 1 | 2 | 3 | 4 | 5 | 6 |
+                | seven | eight | nine | ten | eleven | twelve |
+                | 7 | 8 | 9 | 10 | 11 | 12 |
+                Cuidado: three es tres y tree es árbol.
+                """, [
+                w("one", "uno"),
+                w("two", "dos"),
+                w("three", "tres"),
+                w("four", "cuatro"),
+                w("five", "cinco"),
+                w("six", "seis"),
+            ], [
+                d("I want three ___.", "huevos", "eggs|egg|egges"),
+                d("One, two, ___.", "tres", "three|tree|free"),
+                d("___ birds are in the house.", "cinco", "Five|Four|Six"),
+            ], [
+                s("One, two, three.|1, 2, 3", "Uno, dos, tres.|1 2 3"),
+                s("Two and three are five.|Two and three is five.|Two plus three is five.|2 and 3 are 5", "Dos y tres son cinco.|Dos más tres son cinco|Dos más tres es cinco|2 y 3 son 5"),
+                s("Four cats and six dogs.", "Cuatro gatos y seis perros.|4 gatos y 6 perros"),
+            ]),
+            grammar("6.2", "¿Qué hora es?", """
+                La hora siempre lleva it is: it is eight o'clock, son las ocho. O'clock solo se usa con las horas en punto.
+                | in the morning | de la mañana |
+                | in the afternoon | de la tarde |
+                | at night | de la noche |
+                Para saludar: good morning (buenos días), good afternoon (buenas tardes), good evening (buenas noches, al llegar) y good night (buenas noches, al despedirse).
+                """, [
+                w("time", "hora, tiempo"),
+                w("now", "ahora"),
+                w("morning", "la mañana"),
+                w("night", "la noche"),
+                w("late", "tarde (no a tiempo)"),
+                w("o'clock", "en punto"),
+            ], [
+                d("___ is nine o'clock.", "son las nueve", "It|They|He"),
+                d("It is ten ___.", "en punto", "o'clock|hour|hours"),
+                d("It is six in the ___.", "de la mañana", "morning|night|late"),
+            ], [
+                s("What time is it?", "¿Qué hora es?|¿Qué horas son?"),
+                s("It is eight o'clock.|It is eight.|It is 8 o'clock.", "Son las ocho.|Son las ocho en punto|Son las 8|Son las 8 en punto"),
+                s("Good morning, Sara.", "Buenos días, Sara.|Buen día Sara"),
+            ]),
+        ]},
+        Unit { title: "Every day · Todos los días", lessons: [
+            grammar("7.1", "Él trabaja", """
+                Con he, she e it el verbo lleva -s. Es el error más común: no la olvides.
+                | I work | trabajo |
+                | she works | ella trabaja |
+                | he goes | él va |
+                | she watches | ella mira |
+                Se agrega -es después de o, s, x, ch y sh.
+                To indica adónde vas: I go to school, voy a la escuela.
+                """, [
+                w("work", "trabajar"),
+                w("live", "vivir"),
+                w("go", "ir"),
+                w("school", "escuela"),
+                w("city", "ciudad"),
+                w("every day", "todos los días"),
+            ], [
+                d("Tom ___ in a school.", "trabaja", "works|work|workes"),
+                d("My sisters ___ in the city.", "viven", "live|lives|is live"),
+                d("She ___ to school.", "va", "goes|go|gos"),
+            ], [
+                s("She works every day.|Every day she works.", "Ella trabaja todos los días.|Ella trabaja cada día|Todos los días ella trabaja|Todos los días trabaja"),
+                s("He lives in the city.", "Él vive en la ciudad."),
+                s("I go to school every day.|Every day I go to school.", "Voy a la escuela todos los días.|Todos los días voy a la escuela|Voy al colegio todos los días|Todos los días voy al colegio|Voy a la escuela cada día"),
+            ]),
+            grammar("7.2", "Siempre y nunca", """
+                Estas palabras van antes del verbo, pero después de am, is y are:
+                | I always eat bread | siempre como pan |
+                | she is always late | siempre llega tarde |
+                Never ya es negativo: I never drink milk, nunca bebo leche.
+                """, [
+                w("always", "siempre"),
+                w("never", "nunca"),
+                w("sometimes", "a veces"),
+                w("often", "a menudo"),
+                w("read", "leer"),
+                w("sleep", "dormir"),
+            ], [
+                d("He ___ reads at night.", "siempre", "always|never|often"),
+                d("She ___ late.", "siempre está", "is always|always is|always"),
+                d("The cat ___ on my chair.", "duerme", "sleeps|sleep|sleepes"),
+            ], [
+                s("I always drink coffee.", "Siempre bebo café.|Siempre tomo café|Yo siempre bebo café|Yo siempre tomo café|Bebo siempre café|Tomo siempre café"),
+                s("She never eats fish.", "Ella nunca come pescado.|Ella no come nunca pescado|Nunca come pescado ella|Ella no come pescado nunca"),
+                s("We sometimes read at night.|Sometimes we read at night.", "A veces leemos de noche.|A veces leemos por la noche|A veces leemos a la noche|A veces leemos en la noche|Leemos a veces por la noche|Leemos de noche a veces"),
+            ]),
+        ]},
+        Unit { title: "No and questions · Negar y preguntar", lessons: [
+            grammar("8.1", "No lo sé", """
+                Para negar se usa do not (don't), o does not (doesn't) con he, she e it:
+                | I don't work | no trabajo |
+                | he doesn't work | él no trabaja |
+                Después de doesn't el verbo pierde la -s: ya está en does.
+                To be no usa do: I am not, she is not (isn't), they are not (aren't).
+                """, [
+                w("don't", "no (con I, you, we, they)"),
+                w("doesn't", "no (con he, she, it)"),
+                w("know", "saber, conocer"),
+                w("understand", "entender"),
+                w("speak", "hablar"),
+                w("meat", "carne"),
+            ], [
+                d("I ___ know.", "no", "don't|doesn't|am not"),
+                d("Tom ___ drink milk.", "no", "doesn't|don't|isn't"),
+                d("She doesn't ___ English.", "habla", "speak|speaks|is speak"),
+                d("They ___ my friends.", "no son", "aren't|don't|isn't"),
+            ], [
+                s("I do not understand.", "No entiendo.|No comprendo"),
+                s("She does not eat meat.", "Ella no come carne."),
+                s("We do not speak English.", "No hablamos inglés."),
+            ]),
+            grammar("8.2", "¿Hablas inglés?", """
+                Para preguntar se pone do o does antes del sujeto. No se traduce:
+                | Do you work? | ¿Trabajas? |
+                | Does she work? | ¿Ella trabaja? |
+                | Where do you live? | ¿Dónde vives? |
+                Con to be basta cambiar el orden: you are, are you?
+                Los idiomas llevan mayúscula: English, Spanish.
+                """, [
+                w("do", "hacer"),
+                w("where", "dónde"),
+                w("what", "qué"),
+                w("who", "quién"),
+                w("English", "inglés"),
+                w("Spanish", "español"),
+            ], [
+                d("___ you speak Spanish?", "¿Hablas español?", "Do|Does|Are"),
+                d("___ he know?", "¿Lo sabe él?", "Does|Do|Is"),
+                d("Where ___ you live?", "¿Dónde vives?", "do|does|are"),
+            ], [
+                s("Do you speak English?", "¿Hablas inglés?|¿Tú hablas inglés?|¿Habla usted inglés?|¿Usted habla inglés?|¿Hablan inglés?|¿Ustedes hablan inglés?"),
+                s("Where does she live?", "¿Dónde vive ella?|¿Dónde vive?"),
+                s("What do you want?", "¿Qué quieres?|¿Qué quieres tú?|¿Tú qué quieres?|¿Qué quiere usted?|¿Qué quiere?|¿Qué quieren?|¿Qué quieren ustedes?"),
+            ]),
+        ]},
+        Unit { title: "Around town · Por la ciudad", lessons: [
+            grammar("9.1", "¿Dónde está?", """
+                Para decir dónde está algo se usa to be:
+                | near | cerca de |
+                | behind | detrás de |
+                | in front of | delante de |
+                | next to | al lado de |
+                Near y behind no llevan of: near the school, cerca de la escuela.
+                """, [
+                w("here", "aquí, acá"),
+                w("there", "allí, allá"),
+                w("street", "calle"),
+                w("station", "estación"),
+                w("near", "cerca de"),
+                w("behind", "detrás de"),
+            ], [
+                d("My house is ___ the station.", "cerca de", "near|near of|behind"),
+                d("The cat is ___ the chair.", "detrás de", "behind|behind of|on"),
+                d("Where ___ my friends?", "están", "are|is|do"),
+            ], [
+                s("Where is the station?", "¿Dónde está la estación?|¿Dónde queda la estación?"),
+                s("The school is near the station.", "La escuela está cerca de la estación.|La escuela queda cerca de la estación|El colegio está cerca de la estación|El colegio queda cerca de la estación"),
+                s("The dog is behind the door.", "El perro está detrás de la puerta.|La perra está detrás de la puerta|El perro está atrás de la puerta"),
+            ]),
+            grammar("9.2", "Hay", """
+                Hay es there is con una cosa y there are con varias:
+                | there is a park | hay un parque |
+                | there are two parks | hay dos parques |
+                | is there a park? | ¿hay un parque? |
+                | there isn't a park | no hay un parque |
+                Nunca se usa have para decir hay.
+                """, [
+                w("shop", "tienda"),
+                w("park", "parque"),
+                w("car", "coche, auto, carro"),
+                w("train", "tren"),
+                w("river", "río"),
+                w("bridge", "puente"),
+            ], [
+                d("There ___ a bridge.", "hay", "is|are|has"),
+                d("There ___ three shops.", "hay", "are|is|have"),
+                d("___ there a train?", "¿Hay un tren?", "Is|Are|Does"),
+            ], [
+                s("There is a park near my house.|Near my house there is a park.", "Hay un parque cerca de mi casa.|Cerca de mi casa hay un parque"),
+                s("There are two cars in the street.|There are two cars on the street.|There are two cars in the road.", "Hay dos coches en la calle.|Hay dos autos en la calle|Hay dos carros en la calle|En la calle hay dos coches|En la calle hay dos autos"),
+                s("Is there a shop near here?", "¿Hay una tienda cerca?|¿Hay una tienda cerca de aquí?|¿Hay una tienda cerca de acá?|¿Hay una tienda por aquí?|¿Hay un negocio cerca?|¿Hay alguna tienda cerca?"),
+            ]),
+        ]},
+    ]
+}

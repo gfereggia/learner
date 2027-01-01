@@ -5,15 +5,9 @@ pub const CHALLENGE_AFTER: u64 = 2
 /// Seconds per question in the timed challenge.
 pub const SECONDS_EACH: u64 = 5
 
-/// A harder way to practise what is already learned.
-pub struct Challenge { pub id: str, pub title: str, pub about: str }
-
-pub fn challenges() -> Vec<Challenge> {
-    [
-        Challenge { id: "challenge:typing", title: "No help", about: "Type every single answer" },
-        Challenge { id: "challenge:heart", title: "One heart", about: "Ends at the first mistake" },
-        Challenge { id: "challenge:timed", title: "Against the clock", about: "Finish before time runs out" },
-    ]
+/// The challenges, harder ways to practise what is already learned: type everything, one heart, against the clock.
+pub fn challenges() -> Vec<str> {
+    ["challenge:typing", "challenge:heart", "challenge:timed"]
 }
 
 /// The lessons of `lessons` that are done.
@@ -74,7 +68,7 @@ pub fn unit_test_exercises(unit: Unit, lang: str, mut rng: std.rand.Rng) -> Vec<
         }
         let n: u64 = 0
         for sn in some_sentences(l.sentences, 2, mut rng) {
-            if n == 0 { out.push(translate(sn)) } else { out.push(build(sn, l.words, lang, mut rng)) }
+            if n == 0 { out.push(translate(sn, lang)) } else { out.push(build(sn, l.words, lang, mut rng)) }
             n += 1
         }
     }
@@ -103,7 +97,7 @@ pub fn challenge_exercises(id: str, done: Vec<Lesson>, pool: Vec<Word>, lang: st
                 out.push(write_word(wd, lang))
             }
             for sn in some_sentences(sentences, 4, mut rng) {
-                if n % 2 == 0 { out.push(translate(sn)) } else { out.push(write_sentence(sn, lang)) }
+                if n % 2 == 0 { out.push(translate(sn, lang)) } else { out.push(write_sentence(sn, lang)) }
                 n += 1
             }
         }
@@ -117,7 +111,7 @@ pub fn challenge_exercises(id: str, done: Vec<Lesson>, pool: Vec<Word>, lang: st
                 out.push(fill(dr, false, mut rng))
             }
             for sn in some_sentences(sentences, 4, mut rng) {
-                if n % 2 == 0 { out.push(translate(sn)) } else { out.push(build(sn, words, lang, mut rng)) }
+                if n % 2 == 0 { out.push(translate(sn, lang)) } else { out.push(build(sn, words, lang, mut rng)) }
                 n += 1
             }
         }
@@ -151,7 +145,7 @@ pub fn story_exercises(story: Story, mut rng: std.rand.Rng) -> Vec<Exercise> {
 }
 
 test "any unit's exam may be taken at once and, once passed, completes only that unit and opens the next" {
-    for lang in [LATIN, JAPANESE] {
+    for lang in languages() {
         let p = fresh_progress()
         assert plan(lang, p, "test:0", 1, 10).is_none() && plan(lang, p, "test:99", 1, 10).is_none()
         let .Some(s) = plan(lang, p, "test:3", 1, 10) else { assert false; return }

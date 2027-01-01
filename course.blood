@@ -2,14 +2,27 @@ namespace learner
 
 pub const LATIN: str = "la"
 pub const JAPANESE: str = "ja"
+pub const ENGLISH: str = "en"
+/// Not a course: the language the English course is taught from.
+pub const SPANISH: str = "es"
 
-/// A word of the course language (`la`) with its accepted English meanings; the first meaning is the one shown.
+/// Every course language.
+priv fn languages() -> Vec<str> {
+    [LATIN, JAPANESE, ENGLISH]
+}
+
+/// The language course `lang` is taught from: its meanings, tips, hints and questions.
+pub fn base_language(lang: str) -> str {
+    if lang == ENGLISH { SPANISH } else { "en" }
+}
+
+/// A word of the course language (`la`) with its accepted meanings in the learner's own language (`en`, Spanish for the English course); the first meaning is the one shown.
 pub struct Word { pub la: str, pub en: Vec<str> }
 
-/// A sentence: accepted word orders in the course language (first is shown) and accepted English translations.
+/// A sentence: accepted word orders in the course language (first is shown) and accepted translations.
 pub struct Sentence { pub la: Vec<str>, pub en: Vec<str> }
 
-/// A grammar drill: a sentence with a `___` gap, an English hint, and forms (the first is right).
+/// A grammar drill: a sentence with a `___` gap, a hint, and forms (the first is right).
 pub struct Drill { pub sentence: str, pub hint: str, pub forms: Vec<str> }
 
 /// `tip` is shown before the lesson starts ("" for none); lines starting with `|` form a table.
@@ -42,16 +55,12 @@ priv fn grammar(id: str, title: str, tip: str, move words: Vec<Word>, move drill
     Lesson { id: id.clone(), title: title.clone(), tip: tip.clone(), words, sentences, drills }
 }
 
-/// The English name of course language `lang`.
-pub fn language_name(lang: str) -> str {
-    if lang == JAPANESE { "Japanese" } else { "Latin" }
-}
-
 /// The main course for `lang`; empty for an unknown language.
 pub fn main_units(lang: str) -> Vec<Unit> {
     match lang {
         "la" => latin_units(),
         "ja" => japanese_units(),
+        "en" => english_units(),
         _ => [],
     }
 }
@@ -60,6 +69,7 @@ priv fn advanced_units(lang: str) -> Vec<Unit> {
     match lang {
         "la" => latin_advanced(),
         "ja" => japanese_advanced(),
+        "en" => english_advanced(),
         _ => [],
     }
 }
@@ -260,7 +270,8 @@ pub fn all_lessons(units: Vec<Unit>) -> Vec<Lesson> {
 test "every lesson has words and sentences, ids are unique" {
     assert all_lessons(course(LATIN)).len() == 42
     assert all_lessons(course(JAPANESE)).len() == 26
-    for lang in [LATIN, JAPANESE] {
+    assert all_lessons(course(ENGLISH)).len() == 42
+    for lang in languages() {
         let ids: Set<str> = Set.new()
         for l in all_lessons(course(lang)) {
             assert l.words.len() >= 6 && l.sentences.len() >= 3
@@ -273,7 +284,7 @@ test "every lesson has words and sentences, ids are unique" {
 }
 
 test "words and their shown meanings are unique across each course" {
-    for lang in [LATIN, JAPANESE] {
+    for lang in languages() {
         let words: Set<str> = Set.new()
         let shown: Set<str> = Set.new()
         for l in all_lessons(course(lang)) {
@@ -286,7 +297,7 @@ test "words and their shown meanings are unique across each course" {
 }
 
 test "every drill has a gap, a hint and three distinct forms (macrons count)" {
-    for lang in [LATIN, JAPANESE] {
+    for lang in languages() {
         for l in all_lessons(course(lang)) {
             if !l.drills.is_empty() {
                 assert !l.tip.is_empty() && l.drills.len() >= 3

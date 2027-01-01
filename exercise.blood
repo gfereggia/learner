@@ -1,15 +1,15 @@
 namespace learner
 
-/// One question in a lesson. `key` is the word a mistake adds to review ("" for none).
+/// One question in a lesson. `prompt` is the bare word or sentence; the browser words the question around it. `key` is the word a mistake adds to review ("" for none).
 @derive(std.Json)
 pub enum Exercise {
     /// Pick the meaning of a word among numbered options.
     Choose { prompt: str, options: Vec<str>, answer: u64, key: str },
-    /// Type a translation; `lang` is the answer's language ("en" or a course language).
-    Write { prompt: str, accepted: Vec<str>, lang: str, key: str },
+    /// Type a translation in `lang`; `meaning` when that is the learner's own language, not the course's.
+    Write { prompt: str, accepted: Vec<str>, lang: str, meaning: bool, key: str },
     /// Match each numbered word with a lettered meaning; `answer[i]` is the right index for left `i`.
     Pairs { left: Vec<str>, right: Vec<str>, answer: Vec<u64> },
-    /// Put words from a bank in order to translate an English sentence into `lang`.
+    /// Put words from a bank in order to translate a sentence into `lang`.
     Build { prompt: str, bank: Vec<str>, accepted: Vec<str>, lang: str },
     /// Fill the `___` gap in a sentence: pick a form, or type it when `typed`.
     Fill { sentence: str, hint: str, options: Vec<str>, answer: u64, typed: bool },
@@ -79,16 +79,21 @@ priv fn from_bank(input: str, bank: Vec<str>) -> str {
     std.text.join(words, " ")
 }
 
-/// Grade an answer written in `lang` by that language's rules.
+/// Grade a translation into the learner's own language, where articles never decide.
+priv fn grade_meaning(lang: str, given: str, accepted: Vec<str>) -> Verdict {
+    if lang == SPANISH { grade_spanish(given, accepted) } else { grade_english(given, accepted) }
+}
+
+/// Grade an answer written in course language `lang` by that language's rules.
 priv fn grade_in(lang: str, given: str, accepted: Vec<str>) -> Verdict {
     match lang {
-        "en" => grade_english(given, accepted),
+        "en" => grade_learned_english(given, accepted),
         "ja" => grade_japanese(given, accepted),
         _ => grade(given, accepted),
     }
 }
 
-/// Grade a pick among English options, given as its number or its text.
+/// Grade a pick among options, given as its number or its text.
 priv fn grade_choice(input: str, options: Vec<str>, answer: u64) -> Verdict {
     if pick_number(input, options.len()) is .Some(i) {
         return if i == answer { .Right } else { .Wrong }
@@ -101,7 +106,9 @@ pub fn check(e: Exercise, input: str) -> Verdict {
     match e {
         .Choose { options, answer, .. } => grade_choice(input, options, answer),
         .Read { options, answer, .. } => grade_choice(input, options, answer),
-        .Write { accepted, lang, .. } => grade_in(lang, input, accepted),
+        .Write { accepted, lang, meaning, .. } => {
+            if meaning { grade_meaning(lang, input, accepted) } else { grade_in(lang, input, accepted) }
+        }
         .Pairs { answer, .. } => {
             if letter_picks(input) == answer { .Right } else { .Wrong }
         }
@@ -113,7 +120,7 @@ pub fn check(e: Exercise, input: str) -> Verdict {
                     return if i == answer { .Right } else { .Wrong }
                 }
             }
-            if normalize(input) == normalize(right) { .Right } else { .Wrong }
+            if normalize(input) == normalize(right) || english_key(input) == english_key(right) { .Right } else { .Wrong }
         }
     }
 }
@@ -149,40 +156,43 @@ pub fn choose_for(word: Word, pool: Vec<Word>, mut rng: std.rand.Rng) -> Exercis
             answer = i
         }
     }
-    .Choose { prompt: "What does “${word.la}” mean?", options, answer, key: word.la.clone() }
+    .Choose { prompt: word.la.clone(), options, answer, key: word.la.clone() }
 }
 
-/// Type the `lang` word for an English meaning.
+/// Type the `lang` word for a meaning.
 pub fn write_word(word: Word, lang: str) -> Exercise {
     .Write {
-        prompt: "Write in ${language_name(lang)}: “${word.en.get_cloned(0) ?? ""}”",
+        prompt: word.en.get_cloned(0) ?? "",
         accepted: [word.la.clone()],
         lang: lang.clone(),
+        meaning: false,
         key: word.la.clone(),
     }
 }
 
-/// Translate a sentence into English.
-pub fn translate(sentence: Sentence) -> Exercise {
+/// Translate a sentence of course `lang` into the learner's own language.
+pub fn translate(sentence: Sentence, lang: str) -> Exercise {
     .Write {
-        prompt: "Translate into English: “${sentence.la.get_cloned(0) ?? ""}”",
+        prompt: sentence.la.get_cloned(0) ?? "",
         accepted: sentence.en.clone(),
-        lang: "en",
+        lang: base_language(lang),
+        meaning: true,
         key: "",
     }
 }
 
-/// Type the `lang` sentence for an English one.
+/// Type the `lang` sentence for a translated one.
 pub fn write_sentence(sentence: Sentence, lang: str) -> Exercise {
     .Write {
-        prompt: "Write in ${language_name(lang)}: “${sentence.en.get_cloned(0) ?? ""}”",
+        prompt: sentence.en.get_cloned(0) ?? "",
         accepted: sentence.la.clone(),
         lang: lang.clone(),
+        meaning: false,
         key: "",
     }
 }
 
-/// Build the `lang` sentence for an English sentence from a word bank with two extra words.
+/// Build the `lang` sentence for a translated one from a word bank with two extra words.
 pub fn build(sentence: Sentence, pool: Vec<Word>, lang: str, mut rng: std.rand.Rng) -> Exercise {
     let bank = bare_words(sentence.la.get_cloned(0) ?? "")
     let seen: Vec<str> = []
@@ -204,7 +214,7 @@ pub fn build(sentence: Sentence, pool: Vec<Word>, lang: str, mut rng: std.rand.R
         }
     }
     rng.shuffle(mut bank)
-    .Build { prompt: "Translate into ${language_name(lang)}: “${sentence.en.get_cloned(0) ?? ""}”", bank, accepted: sentence.la.clone(), lang: lang.clone() }
+    .Build { prompt: sentence.en.get_cloned(0) ?? "", bank, accepted: sentence.la.clone(), lang: lang.clone() }
 }
 
 /// Match four words of `words` with their meanings.
@@ -288,7 +298,7 @@ pub fn lesson_exercises(lesson: Lesson, pool: Vec<Word>, lang: str, mut rng: std
     }
     let n: u64 = 0
     for sn in lesson.sentences {
-        if n % 2 == 0 { out.push(translate(sn)) } else { out.push(build(sn, lesson.words, lang, mut rng)) }
+        if n % 2 == 0 { out.push(translate(sn, lang)) } else { out.push(build(sn, lesson.words, lang, mut rng)) }
         n += 1
     }
     out
@@ -444,4 +454,25 @@ test "build decoys never repeat a sentence word in another case or spelling" {
 
 test "kana forms are always picked, never typed" {
     assert !can_type(Drill { sentence: "ねこ ___ います。", hint: "there is a cat", forms: ["が", "に", "の"] })
+}
+
+test "english sentences are translated from and to spanish, and only the spanish answer may drop its article" {
+    let sn = Sentence { la: ["I am a student."], en: ["soy un estudiante"] }
+    let into_spanish = translate(sn, ENGLISH)
+    let .Write { prompt, lang, meaning, .. } = into_spanish else { assert false; return }
+    assert prompt == "I am a student." && lang == SPANISH && meaning
+    assert check(into_spanish, "Soy estudiante") == .Right
+    let into_english = write_sentence(sn, ENGLISH)
+    assert check(into_english, "I'm a student") == .Right
+    assert check(into_english, "I am student") == .Wrong
+}
+
+test "a typed form may be contracted or not" {
+    let dr = Drill { sentence: "I ___ know.", hint: "no", forms: ["don't", "doesn't", "not"] }
+    let rng = std.rand.seeded(4)
+    let e = fill(dr, true, mut rng)
+    assert check(e, "don’t") == .Right && check(e, "do not") == .Right
+    assert check(e, "doesn't") == .Wrong
+    let infinitive = fill(Drill { sentence: "I want ___ home.", hint: "ir", forms: ["to go", "go", "going"] }, true, mut rng)
+    assert check(infinitive, "to go") == .Right && check(infinitive, "go") == .Wrong
 }

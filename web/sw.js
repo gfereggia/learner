@@ -1,4 +1,4 @@
-/** Offline support: the app shell is cached on install and served cache-first, refreshed in the background. */
+/** Offline support: each version caches its whole app shell on install and serves only that, so files of two versions never mix. */
 const VERSION = '__BUILD__'
 const CACHE = `learner-${VERSION}`
 const SHELL = [
@@ -7,6 +7,7 @@ const SHELL = [
   'style.css',
   'app.js',
   'engine.js',
+  'text.js',
   'learner.wasm',
   'manifest.webmanifest',
   'icons/icon.svg',
@@ -15,10 +16,15 @@ const SHELL = [
   'icons/maskable-512.png',
 ]
 
+/** A request that skips the browser's own cache, which may still hold the previous version's files. */
+function freshRequest(path) {
+  return new Request(path, { cache: 'reload' })
+}
+
 self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(CACHE)
-    await cache.addAll(SHELL)
+    await cache.addAll(SHELL.map(freshRequest))
     await self.skipWaiting()
   })())
 })
@@ -31,29 +37,18 @@ self.addEventListener('activate', (event) => {
   })())
 })
 
-/** Serve from cache at once, and refresh the cached copy from the network for next time. */
+/** Serve from this version's cache; anything else comes from the network. */
 async function respond(request) {
   const cache = await caches.open(CACHE)
   const cached = await cache.match(request, { ignoreSearch: true })
-  const network = (async () => {
-    try {
-      const response = await fetch(request)
-      if (response.ok) {
-        await cache.put(request, response.clone())
-      }
-      return response
-    } catch {
-      return null
-    }
-  })()
   if (cached) {
     return cached
   }
-  const fresh = await network
-  if (fresh) {
-    return fresh
+  try {
+    return await fetch(request)
+  } catch {
+    return (await cache.match('./')) ?? Response.error()
   }
-  return (await cache.match('./')) ?? Response.error()
 }
 
 self.addEventListener('fetch', (event) => {

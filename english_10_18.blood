@@ -1,0 +1,431 @@
+namespace learner
+
+/// English units 10-18: to have, the continuous, modals, pronouns, the past, the future and set phrases.
+pub fn english_10_18() -> Vec<Unit> {
+    [
+        Unit { title: "To have · Tener", lessons: [
+            grammar("10.1", "Tengo y tiene", """
+                Tener es have, y has con he, she e it:
+                | I have a car | tengo un auto |
+                | she has a car | ella tiene un auto |
+                La edad va con to be: I am ten years old, tengo diez años.
+                Lo mismo con hambre, sed y frío: I am hungry, I am thirsty, I am cold.
+                Algunos plurales son irregulares:
+                | child, children | niño, niños |
+                | man, men | hombre, hombres |
+                | woman, women | mujer, mujeres |
+                """, [
+                w("have", "tener"),
+                w("has", "tiene (él, ella)"),
+                w("child", "niño, hijo"),
+                w("children", "niños, hijos"),
+                w("woman", "mujer"),
+                w("man", "hombre"),
+            ], [
+                d("She ___ a car.", "tiene", "has|have|haves"),
+                d("The ___ are here.", "niños", "children|childs|child"),
+                d("I ___ ten years old.", "tengo", "am|have|has"),
+            ], [
+                s("I have a brother.|I have got a brother.", "Tengo un hermano."),
+                s("The woman has two children.|The woman has got two children.", "La mujer tiene dos hijos.|La mujer tiene dos niños"),
+                s("I am ten years old.|I am ten.|I am 10 years old.", "Tengo diez años.|Tengo 10 años"),
+            ]),
+            grammar("10.2", "Cuánto y cuántos", """
+                Lo que se puede contar lleva many y lo que no, much:
+                | how many books? | ¿cuántos libros? |
+                | how much water? | ¿cuánta agua? |
+                Some se usa al afirmar, y any al negar y al preguntar:
+                | I have some milk | tengo algo de leche |
+                | I don't have any milk | no tengo leche |
+                People (gente) es plural: people are, la gente es.
+                """, [
+                w("some", "algo de, algunos"),
+                w("any", "algo de, ninguno (al negar o preguntar)"),
+                w("money", "dinero"),
+                w("many", "muchos"),
+                w("much", "mucho (al negar o preguntar)"),
+                w("people", "gente, personas"),
+            ], [
+                d("How ___ books do you have?", "cuántos", "many|much|any"),
+                d("How ___ water do you drink?", "cuánta", "much|many|some"),
+                d("I don't have ___ money.", "nada de", "any|some|many"),
+            ], [
+                s("There are many people here.|There are a lot of people here.|There are lots of people here.", "Hay mucha gente aquí.|Hay muchas personas aquí|Aquí hay mucha gente|Hay mucha gente acá|Acá hay mucha gente|Aquí hay muchas personas"),
+                s("I do not have any money.|I do not have money.|I have no money.|I have not got any money.", "No tengo dinero.|No tengo nada de dinero|No tengo plata|No tengo nada de plata"),
+                s("Do you have any milk?|Have you got any milk?|Do you have milk?|Do you have some milk?", "¿Tienes leche?|¿Tú tienes leche?|¿Tienes algo de leche?|¿Tienes un poco de leche?|¿Tiene leche?|¿Tiene usted leche?|¿Tienen leche?"),
+            ]),
+        ]},
+        Unit { title: "Right now · Ahora mismo", lessons: [
+            grammar("11.1", "Estoy leyendo", """
+                Lo que pasa en este momento se dice con to be y el verbo en -ing:
+                | read | I am reading | estoy leyendo |
+                | write | she is writing | está escribiendo |
+                | run | they are running | están corriendo |
+                La -e final desaparece (write, writing) y algunos verbos cortos doblan la última letra (run, running).
+                Para el tiempo se usa it: it is raining, está lloviendo.
+                """, [
+                w("write", "escribir"),
+                w("play", "jugar"),
+                w("run", "correr"),
+                w("cook", "cocinar"),
+                w("listen", "escuchar"),
+                w("rain", "llover, lluvia"),
+            ], [
+                d("I am ___ a book.", "leyendo", "reading|read|reads"),
+                d("The dog is ___.", "corriendo", "running|runing|run"),
+                d("They ___ playing.", "están", "are|is|do"),
+            ], [
+                s("She is cooking.", "Ella está cocinando.|Ella cocina"),
+                s("The children are playing in the park.", "Los niños están jugando en el parque.|Los chicos están jugando en el parque|Los niños juegan en el parque|Las niñas están jugando en el parque"),
+                s("It is raining.", "Está lloviendo.|Llueve"),
+            ]),
+            grammar("11.2", "Hoy y normalmente", """
+                Lo habitual va en presente simple y lo de ahora en -ing:
+                | I usually work here | normalmente trabajo aquí |
+                | today I am working at home | hoy trabajo en casa |
+                Wait lleva for: wait for the train, esperar el tren. Listen lleva to: listen to Sara, escuchar a Sara.
+                """, [
+                w("today", "hoy"),
+                w("usually", "normalmente"),
+                w("wait", "esperar"),
+                w("help", "ayudar"),
+                w("watch", "mirar"),
+                w("week", "semana"),
+            ], [
+                d("I usually ___ coffee.", "bebo", "drink|am drinking|drinks"),
+                d("Today she ___ at home.", "está trabajando", "is working|works|working"),
+                d("We are waiting ___ the train.", "esperando el tren", "for|to|at"),
+            ], [
+                s("What are you doing?", "¿Qué estás haciendo?|¿Qué haces?|¿Tú qué haces?|¿Tú qué estás haciendo?|¿Qué está haciendo?|¿Qué está haciendo usted?|¿Qué hace usted?|¿Qué están haciendo?|¿Qué hacen?"),
+                s("I usually work in the city.|Usually I work in the city.|I normally work in the city.", "Normalmente trabajo en la ciudad.|Generalmente trabajo en la ciudad|Usualmente trabajo en la ciudad|Suelo trabajar en la ciudad|Trabajo normalmente en la ciudad"),
+                s("We are waiting for the train.", "Estamos esperando el tren.|Estamos esperando al tren|Esperamos el tren|Esperamos al tren"),
+            ]),
+        ]},
+        Unit { title: "Can and must · Poder y deber", lessons: [
+            grammar("12.1", "Sé nadar", """
+                Can significa poder, y también saber hacer algo:
+                | I can swim | sé nadar |
+                | she can swim | ella sabe nadar |
+                | I can't swim | no sé nadar |
+                | can you swim? | ¿sabes nadar? |
+                Can no lleva -s, ni to, ni do. La forma completa de can't es cannot, en una palabra.
+                """, [
+                w("can", "poder, saber (hacer algo)"),
+                w("can't", "no puedo, no puede"),
+                w("swim", "nadar"),
+                w("drive", "conducir, manejar"),
+                w("open", "abrir"),
+                w("close", "cerrar"),
+            ], [
+                d("She can ___.", "nadar", "swim|swims|to swim"),
+                d("___ you drive?", "¿Sabes conducir?", "Can|Do|Are"),
+                d("He ___ come today.", "no puede", "can't|doesn't can|don't can"),
+            ], [
+                s("I can swim.", "Sé nadar.|Puedo nadar"),
+                s("She cannot drive.", "Ella no sabe conducir.|Ella no sabe manejar|Ella no puede conducir|Ella no puede manejar"),
+                s("Can you open the window?|Could you open the window?", "¿Puedes abrir la ventana?|¿Tú puedes abrir la ventana?|¿Puede abrir la ventana?|¿Puede usted abrir la ventana?|¿Pueden abrir la ventana?|¿Podrías abrir la ventana?"),
+            ]),
+            grammar("12.2", "Debes y deberías", """
+                Must es una obligación y should un consejo. Funcionan como can, sin -s y sin to:
+                | you must study | debes estudiar |
+                | you should sleep | deberías dormir |
+                | you must not smoke | no debes fumar |
+                Have to también es tener que: I have to work, tengo que trabajar.
+                """, [
+                w("must", "deber (obligación)"),
+                w("should", "debería (consejo)"),
+                w("study", "estudiar"),
+                w("doctor", "médico"),
+                w("tired", "cansado"),
+                w("sick", "enfermo"),
+            ], [
+                d("You ___ sleep.", "deberías", "should|should to|shoulds"),
+                d("He must ___.", "trabajar", "work|works|to work"),
+                d("She ___ sick.", "está", "is|has|must"),
+            ], [
+                s("You must study.|You have to study.", "Debes estudiar.|Tú debes estudiar|Tienes que estudiar|Debe estudiar|Usted debe estudiar|Tiene que estudiar|Ustedes deben estudiar|Tienen que estudiar"),
+                s("You should see a doctor.|You should go to a doctor.|You should go to the doctor.|You should see the doctor.", "Deberías ver a un médico.|Tú deberías ver a un médico|Deberías ver a un doctor|Deberías ir al médico|Usted debería ver a un médico|Debería ver a un doctor|Deberías ver un médico|Deberías consultar a un médico"),
+                s("She is tired.", "Ella está cansada."),
+            ]),
+        ]},
+        Unit { title: "Me and you · Me, te, lo", lessons: [
+            grammar("13.1", "Te quiero", """
+                Estos pronombres van después del verbo, o después de una preposición:
+                | I | me | me, a mí |
+                | you | you | te, a ti |
+                | he | him | lo, a él |
+                | she | her | la, a ella |
+                | it | it | lo, la |
+                | we | us | nos |
+                | they | them | los, las |
+                I love you: te quiero. With me: conmigo.
+                """, [
+                w("me", "me, a mí"),
+                w("him", "lo, a él"),
+                w("us", "nos, a nosotros"),
+                w("them", "los, a ellos"),
+                w("love", "amar, querer (a alguien)"),
+                w("see", "ver"),
+            ], [
+                d("I can see ___.", "lo, a él", "him|he|his"),
+                d("She loves ___.", "nos", "us|we|our"),
+                d("Do you know ___?", "los, a ellos", "them|they|their"),
+            ], [
+                s("I love you.", "Te amo.|Te quiero|Yo te amo|Yo te quiero|Los amo|Los quiero"),
+                s("Can you help me?|Could you help me?", "¿Puedes ayudarme?|¿Me puedes ayudar?|¿Tú puedes ayudarme?|¿Puede ayudarme?|¿Puede usted ayudarme?|¿Me puede ayudar?|¿Me ayudas?|¿Pueden ayudarme?|¿Me pueden ayudar?"),
+                s("I do not know them.", "No los conozco.|No las conozco|Yo no los conozco|No los conozco a ellos"),
+            ]),
+            grammar("13.2", "¿De quién es?", """
+                El dueño va primero, con 's:
+                | Tom's car | el auto de Tom |
+                | my sister's house | la casa de mi hermana |
+                Con un plural en -s se agrega solo el apóstrofo: my sisters' house, la casa de mis hermanas.
+                | my book | the book is mine | es mío |
+                | your book | the book is yours | es tuyo |
+                | our book | the book is ours | es nuestro |
+                | their book | the book is theirs | es de ellos |
+                """, [
+                w("mine", "mío"),
+                w("yours", "tuyo"),
+                w("our", "nuestro"),
+                w("their", "su (de ellos)"),
+                w("whose", "de quién"),
+                w("key", "llave"),
+            ], [
+                d("It is my ___ house.", "de mi hermana", "sister's|sister|sister is"),
+                d("That book is ___.", "tuyo", "yours|your|you"),
+                d("___ house is big.", "nuestra", "Our|Us|We"),
+            ], [
+                s("This is Tom's car.", "Este es el coche de Tom.|Este es el auto de Tom|Este es el carro de Tom|Esto es el auto de Tom"),
+                s("This key is mine.", "Esta llave es mía.|Esta llave es la mía"),
+                s("Whose book is this?|Whose is this book?", "¿De quién es este libro?|¿Este libro de quién es?"),
+            ]),
+        ]},
+        Unit { title: "Yesterday · Ayer", lessons: [
+            grammar("14.1", "Era y estaba", """
+                El pasado de to be tiene solo dos formas:
+                | I, he, she, it | was | era, estaba, fue, estuvo |
+                | you, we, they | were | eras, estabas, éramos, eran |
+                La pregunta cambia el orden: were you at home?, ¿estabas en casa?
+                En negativo: wasn't y weren't. Había es there was y there were.
+                """, [
+                w("was", "era, estaba (I, he, she, it)"),
+                w("were", "eran, estaban (you, we, they)"),
+                w("yesterday", "ayer"),
+                w("happy", "feliz"),
+                w("cold", "frío"),
+                w("party", "fiesta"),
+            ], [
+                d("She ___ sick yesterday.", "estaba", "was|were|is"),
+                d("They ___ at the party.", "estaban", "were|was|are"),
+                d("___ you happy?", "¿Eras feliz?", "Were|Was|Did"),
+            ], [
+                s("I was at the party yesterday.|Yesterday I was at the party.", "Ayer estuve en la fiesta.|Ayer estaba en la fiesta|Estuve en la fiesta ayer|Estaba en la fiesta ayer|Ayer yo estuve en la fiesta|Ayer yo estaba en la fiesta"),
+                s("We were happy.", "Éramos felices.|Estábamos felices|Fuimos felices|Estábamos contentos|Estuvimos felices|Estábamos contentas"),
+                s("The water was cold.", "El agua estaba fría.|El agua era fría"),
+            ]),
+            grammar("14.2", "Trabajé", """
+                El pasado de los verbos regulares lleva -ed, y es igual para todas las personas:
+                | work | I worked | trabajé |
+                | live | she lived | ella vivió |
+                | study | they studied | estudiaron |
+                Si el verbo termina en -e se agrega solo -d. Con consonante más y, la y pasa a -ied.
+                """, [
+                w("walk", "caminar"),
+                w("visit", "visitar"),
+                w("call", "llamar"),
+                w("finish", "terminar"),
+                w("last", "pasado, último"),
+                w("year", "año"),
+            ], [
+                d("Tom ___ to school yesterday.", "caminó", "walked|walk|walkd"),
+                d("I ___ English last year.", "estudié", "studied|studyed|study"),
+                d("Yesterday we ___ late.", "terminamos", "finished|finish|finishes"),
+            ], [
+                s("I worked yesterday.|Yesterday I worked.", "Ayer trabajé.|Trabajé ayer|Ayer yo trabajé|Ayer estuve trabajando"),
+                s("She called her mother.|She called her mom.|She called her mum.", "Ella llamó a su madre.|Ella llamó a su mamá"),
+                s("We visited the city last year.|Last year we visited the city.", "Visitamos la ciudad el año pasado.|El año pasado visitamos la ciudad"),
+            ]),
+        ]},
+        Unit { title: "Went and saw · Pasado irregular", lessons: [
+            grammar("15.1", "Fui, vi y comí", """
+                Los verbos más usados tienen un pasado propio. Apréndelos de a pares:
+                | go | went | fui, fue |
+                | see | saw | vi, vio |
+                | eat | ate | comí, comió |
+                | have | had | tuve, tuvo |
+                | buy | bought | compré, compró |
+                | come | came | vine, vino |
+                Tampoco cambian con la persona: I went, she went.
+                """, [
+                w("went", "fui, fue (de go)"),
+                w("saw", "vi, vio (de see)"),
+                w("ate", "comí, comió (de eat)"),
+                w("had", "tuve, tuvo (de have)"),
+                w("bought", "compré, compró (de buy)"),
+                w("came", "vine, vino (de come)"),
+            ], [
+                d("We ___ fish yesterday.", "comimos", "ate|eat|eated"),
+                d("He ___ a dog last year.", "tenía", "had|has|haved"),
+                d("My friends ___ to the party.", "vinieron", "came|come|comed"),
+            ], [
+                s("I went to the park.", "Fui al parque.|Yo fui al parque|Iba al parque"),
+                s("She bought a new car.", "Ella compró un coche nuevo.|Ella compró un auto nuevo|Ella compró un carro nuevo|Ella compró un nuevo coche|Ella compró un nuevo auto|Ella se compró un auto nuevo|Ella se compró un coche nuevo"),
+                s("We saw a beautiful bird.", "Vimos un pájaro hermoso.|Vimos un hermoso pájaro|Vimos un pájaro bonito|Vimos un pájaro lindo|Vimos un pájaro bello|Vimos un bonito pájaro|Vimos un lindo pájaro"),
+            ]),
+            grammar("15.2", "¿Lo viste?", """
+                En pasado se pregunta con did y se niega con did not (didn't), para todas las personas:
+                | Did you see it? | ¿Lo viste? |
+                | I didn't see it | no lo vi |
+                | When did she go? | ¿Cuándo fue ella? |
+                Did ya marca el pasado, así que el verbo vuelve a su forma base: did you see, no "did you saw".
+                """, [
+                w("did", "hice, hizo (de do)"),
+                w("didn't", "no (en pasado)"),
+                w("why", "por qué"),
+                w("because", "porque"),
+                w("when", "cuándo"),
+                w("buy", "comprar"),
+            ], [
+                d("Did you ___ Sara?", "¿Viste a Sara?", "see|saw|seen"),
+                d("She ___ come yesterday.", "no vino", "didn't|doesn't|wasn't"),
+                d("When ___ you finish?", "¿Cuándo terminaste?", "did|do|were"),
+            ], [
+                s("Did you see the train?", "¿Viste el tren?|¿Tú viste el tren?|¿Vio el tren?|¿Vio usted el tren?|¿Usted vio el tren?|¿Vieron el tren?|¿Has visto el tren?"),
+                s("I did not go to school.", "No fui a la escuela.|No fui al colegio|Yo no fui a la escuela"),
+                s("Why did you buy the house?", "¿Por qué compraste la casa?|¿Por qué tú compraste la casa?|¿Por qué compró la casa?|¿Por qué compró usted la casa?|¿Por qué compraron la casa?"),
+            ]),
+        ]},
+        Unit { title: "Tomorrow · Mañana", lessons: [
+            grammar("16.1", "Voy a viajar", """
+                Para los planes se usa to be, going to y el verbo:
+                | I am going to travel | voy a viajar |
+                | she is going to cook | ella va a cocinar |
+                | are you going to come? | ¿vas a venir? |
+                Next no lleva the: next month, el mes que viene.
+                """, [
+                w("tomorrow", "mañana (el día siguiente)"),
+                w("travel", "viajar"),
+                w("month", "mes"),
+                w("next", "próximo"),
+                w("sell", "vender"),
+                w("start", "empezar"),
+            ], [
+                d("I ___ going to cook.", "voy a cocinar", "am|will|do"),
+                d("They are going ___ study.", "van a estudiar", "to|for|at"),
+                d("It is going to ___.", "llover", "rain|rains|raining"),
+            ], [
+                s("I am going to travel tomorrow.|Tomorrow I am going to travel.", "Mañana voy a viajar.|Voy a viajar mañana|Mañana viajo|Mañana viajaré|Viajaré mañana"),
+                s("She is going to sell her car.", "Ella va a vender su coche.|Ella va a vender su auto|Ella va a vender su carro|Ella venderá su auto"),
+                s("We are going to start next month.|Next month we are going to start.", "Vamos a empezar el próximo mes.|Vamos a empezar el mes próximo|Vamos a empezar el mes que viene|Vamos a comenzar el próximo mes|Vamos a comenzar el mes que viene|El próximo mes vamos a empezar|El mes que viene vamos a empezar|Empezaremos el próximo mes"),
+            ]),
+            grammar("16.2", "Lo haré", """
+                Will sirve para promesas, predicciones y decisiones del momento. Es igual para todos:
+                | I will help you | I'll help you | te ayudaré |
+                | she will come | she'll come | ella vendrá |
+                | it will not rain | it won't rain | no lloverá |
+                | will you come? | | ¿vendrás? |
+                """, [
+                w("will", "(marca el futuro)"),
+                w("won't", "no (en futuro)"),
+                w("soon", "pronto"),
+                w("think", "pensar, creer"),
+                w("tonight", "esta noche"),
+                w("bring", "traer"),
+            ], [
+                d("He will ___ soon.", "vendrá", "come|comes|came"),
+                d("I ___ be late.", "no llegaré tarde", "won't|don't|am not"),
+                d("I think it ___ rain.", "lloverá", "will|wills|is"),
+            ], [
+                s("I will help you.", "Te ayudaré.|Yo te ayudaré|Te voy a ayudar|Voy a ayudarte|Los ayudaré|Lo ayudaré|La ayudaré"),
+                s("It will rain tonight.|Tonight it will rain.|It is going to rain tonight.|Tonight it is going to rain.", "Esta noche lloverá.|Lloverá esta noche|Esta noche va a llover|Va a llover esta noche"),
+                s("She will not come.", "Ella no vendrá.|Ella no va a venir"),
+            ]),
+        ]},
+        Unit { title: "Likes and wishes · Gustos y deseos", lessons: [
+            grammar("17.1", "Me gusta", """
+                En inglés el que siente es el sujeto: I like music, me gusta la música. No se dice "me likes".
+                | she likes cats | a ella le gustan los gatos |
+                | do you like tea? | ¿te gusta el té? |
+                Después de like, love y hate el verbo suele ir en -ing: I like reading, me gusta leer. También es correcto I like to read.
+                """, [
+                w("like", "gustar"),
+                w("hate", "odiar"),
+                w("music", "música"),
+                w("movie", "película"),
+                w("dance", "bailar"),
+                w("sing", "cantar"),
+            ], [
+                d("He ___ this movie.", "le gusta", "likes|like|is like"),
+                d("I like ___.", "nadar (en -ing)", "swimming|swim|swims"),
+                d("We love ___ music.", "escuchar (en -ing)", "listening to|listening|listen to"),
+            ], [
+                s("I like music.", "Me gusta la música.|A mí me gusta la música"),
+                s("She likes dancing.|She likes to dance.", "A ella le gusta bailar.|Le gusta bailar"),
+                s("Do you like this movie?|Do you like this film?", "¿Te gusta esta película?|¿A ti te gusta esta película?|¿A vos te gusta esta película?|¿Le gusta esta película?|¿A usted le gusta esta película?|¿Les gusta esta película?"),
+            ]),
+            grammar("17.2", "Quiero aprender", """
+                Want, need, try y hope llevan to antes del otro verbo:
+                | I want to go | quiero ir |
+                | she needs to sleep | ella necesita dormir |
+                Querer que otro haga algo es want más la persona y to:
+                | I want you to come | quiero que vengas |
+                | she wants me to help | ella quiere que ayude |
+                """, [
+                w("need", "necesitar"),
+                w("learn", "aprender"),
+                w("try", "intentar, probar"),
+                w("find", "encontrar"),
+                w("job", "trabajo, empleo"),
+                w("hope", "esperar (desear)"),
+            ], [
+                d("I want ___ home.", "ir", "to go|go|going"),
+                d("She needs ___.", "dormir", "to sleep|sleep|sleeping"),
+                d("I want ___ to come.", "que él venga", "him|he|that he"),
+            ], [
+                s("I want to learn English.", "Quiero aprender inglés."),
+                s("She needs to find a job.|She needs to find work.", "Ella necesita encontrar un trabajo.|Ella necesita encontrar trabajo|Ella necesita encontrar un empleo|Ella necesita encontrar empleo|Ella necesita conseguir trabajo"),
+                s("I want you to come.", "Quiero que vengas.|Quiero que tú vengas|Quiero que venga|Quiero que usted venga|Quiero que vengan|Quiero que ustedes vengan"),
+            ]),
+        ]},
+        Unit { title: "Sayings · Frases y refranes", lessons: [
+            grammar("18.1", "Lo que se dice", """
+                Algunas frases se aprenden enteras:
+                | you're welcome | de nada |
+                | nice to meet you | mucho gusto |
+                | see you later | hasta luego |
+                | how are you? | ¿cómo estás? |
+                Excuse me sirve para llamar la atención o pasar. Sorry es para disculparse.
+                """, [
+                w("sorry", "perdón, lo siento"),
+                w("excuse me", "disculpe"),
+                w("welcome", "bienvenido"),
+                w("congratulations", "felicitaciones"),
+                w("good luck", "buena suerte"),
+                w("cheers", "salud (al brindar)"),
+            ], [], [
+                s("Excuse me, where is the station?", "Disculpe, ¿dónde está la estación?|Disculpa dónde está la estación|Perdón dónde está la estación|Disculpe dónde queda la estación|Perdone dónde está la estación|Disculpá dónde está la estación"),
+                s("I'm sorry, I'm late.|Sorry, I'm late.|Sorry I'm late.", "Lo siento, llego tarde.|Perdón llego tarde|Perdón por llegar tarde|Lo siento llegué tarde|Siento llegar tarde|Lo siento estoy retrasado|Perdón por la demora"),
+                s("Good luck, my friend.", "Buena suerte, amigo mío.|Buena suerte mi amigo|Buena suerte amiga mía|Buena suerte mi amiga|Suerte amigo mío|Suerte mi amigo"),
+            ]),
+            grammar("18.2", "Refranes", """
+                Los refranes rara vez se traducen palabra por palabra:
+                | practice makes perfect | la práctica hace al maestro |
+                | the early bird catches the worm | al que madruga, Dios lo ayuda |
+                | better late than never | más vale tarde que nunca |
+                Home es el hogar y house el edificio. Go home no lleva to.
+                """, [
+                w("practice", "práctica"),
+                w("perfect", "perfecto"),
+                w("early", "temprano"),
+                w("worm", "gusano"),
+                w("catch", "atrapar"),
+                w("home", "hogar"),
+            ], [], [
+                s("Practice makes perfect.", "La práctica hace al maestro.|La práctica hace la perfección|La práctica lleva a la perfección"),
+                s("The early bird catches the worm.", "El pájaro madrugador atrapa al gusano.|El pájaro madrugador atrapa el gusano|Al que madruga Dios lo ayuda|Al que madruga Dios le ayuda|A quien madruga Dios le ayuda|A quien madruga Dios lo ayuda|El pájaro temprano atrapa al gusano|El pájaro que madruga atrapa al gusano"),
+                s("Home, sweet home.", "Hogar, dulce hogar."),
+            ]),
+        ]},
+    ]
+}

@@ -1,50 +1,55 @@
 import { createEngine, currentExercise } from './engine.js'
+import { TEXT } from './text.js'
 
-/** The courses on offer; `lang` names the course in the engine and `storageKey` holds its progress. */
+/** The courses on offer; `lang` names the course in the engine, `base` is the language it is taught from and `storageKey` holds its progress. */
 const COURSES = [
   {
     lang: 'la',
-    name: 'Latin',
+    base: 'en',
     native: 'Lingua Latīna',
     badge: 'Aa',
-    about: 'From first words to the perfect tense',
     storageKey: 'learner.progress.v1',
     praise: ['Bene!', 'Optime!', 'Rectē!', 'Euge!'],
     goalReached: 'Optime!',
-    passed: 'Bene fēcistī — well done!',
+    passed: 'Bene fēcistī',
     seal: '🏛️',
-    typingHint: 'Macrons (ā, ē, ī…) are optional.',
   },
   {
     lang: 'ja',
-    name: 'Japanese',
+    base: 'en',
     native: 'にほんご',
     badge: 'あ',
-    about: 'Hiragana, everyday phrases and first grammar',
     storageKey: 'learner.progress.ja.v1',
     praise: ['いいね！', 'すごい！', 'やった！', 'せいかい！'],
     goalReached: 'やった！',
-    passed: 'よく できました — well done!',
+    passed: 'よく できました',
     seal: '🌸',
-    typingHint: 'Type kana or rōmaji: neko and ねこ both work.',
+  },
+  {
+    lang: 'en',
+    base: 'es',
+    native: 'The English language',
+    badge: 'Hi',
+    storageKey: 'learner.progress.en.v1',
+    praise: ['Great!', 'Perfect!', 'Nice work!', 'That’s right!'],
+    goalReached: 'Great!',
+    passed: 'Great job',
+    seal: '🎓',
   },
 ]
 /** Two kana in a row: table cells with a single sign already spell out its reading. */
 const KANA_WORD = /[\u3041-\u3094\u30a1-\u30f4\u30fc]{2}/
 const KANA = /([\u3041-\u3094\u30a1-\u30f4\u30fc]+)/
 const LETTERS = 'abcdefgh'
-const KIND_LABELS = {
-  Choose: 'Pick the meaning',
-  Pairs: 'Match the pairs',
-  Build: 'Build the sentence',
-  Read: 'Read and answer',
-}
 
 /** Vibration patterns in ms, on, off, on: a short tap for right, two long buzzes for wrong. */
 const VIBRATIONS = { right: [35], typo: [35], wrong: [120, 70, 120] }
 
 /** Set once the learner has closed the note on how to move ahead. */
 const HINT_KEY = 'learner.hint.v1'
+
+/** The interface language, once the learner has picked one. */
+const UI_KEY = 'learner.ui.v1'
 
 const app = document.getElementById('app')
 
@@ -92,6 +97,37 @@ function h(tag, props = {}, ...children) {
   return el
 }
 
+/** The interface language: the learner's pick, or else the one the open course is taught from. */
+function uiLanguage() {
+  const picked = localStorage.getItem(UI_KEY)
+  return TEXT[picked] ? picked : state.course?.base ?? 'en'
+}
+
+/** The interface texts in the current language. */
+function ui() {
+  return TEXT[uiLanguage()]
+}
+
+/** Name of language `lang` as a title: Spanish writes language names in lowercase. */
+function languageTitle(lang) {
+  const name = ui().languages[lang]
+  return name[0].toUpperCase() + name.slice(1)
+}
+
+/** The button that switches the interface between English and Spanish, then draws the page again. */
+function languageSwitch(redraw) {
+  const other = uiLanguage() === 'es' ? 'en' : 'es'
+  return h('button', {
+    class: 'ui-switch',
+    lang: other,
+    'aria-label': ui().switchLabel,
+    onclick: () => {
+      localStorage.setItem(UI_KEY, other)
+      redraw()
+    },
+  }, ui().switchTo)
+}
+
 /** Local calendar day number, so streaks follow the learner's own midnight. */
 function today() {
   const now = new Date()
@@ -135,6 +171,7 @@ function saveProgress() {
 }
 
 function show(...nodes) {
+  document.documentElement.lang = uiLanguage()
   app.replaceChildren(...nodes.flat(Infinity).filter((node) => node != null && node !== false))
   window.scrollTo(0, 0)
 }
@@ -192,14 +229,14 @@ function courseCard(course) {
     h('span', { class: 'course-head' },
       h('span', { class: 'badge', lang: course.lang, 'aria-hidden': 'true' }, course.badge),
       h('span', { class: 'info' },
-        h('strong', {}, course.name),
+        h('strong', {}, languageTitle(course.lang)),
         h('span', { lang: course.lang }, course.native))),
-    h('span', { class: 'about' }, course.about),
+    h('span', { class: 'about' }, ui().about[course.lang]),
     progressBar(done / lessons.length),
     h('span', { class: 'course-stats' },
-      h('span', {}, `${done} / ${lessons.length} lessons`),
+      h('span', {}, ui().lessonsDone(done, lessons.length)),
       h('span', {}, `🔥 ${outline.streak} · ★ ${outline.xp}`)),
-    outline.practice > 0 ? h('span', { class: 'due' }, `${outline.practice} to practice`) : null)
+    outline.practice > 0 ? h('span', { class: 'due' }, ui().toPractice(outline.practice)) : null)
 }
 
 /** The start screen: pick a language, with the standing in each. */
@@ -209,10 +246,11 @@ function renderHub() {
   document.title = 'Learner'
   show(
     h('header', { class: 'top' },
-      h('div', { class: 'brand' }, h('img', { src: 'icons/icon.svg', alt: '' }), h('h1', {}, 'Learner'))),
-    h('h2', { class: 'hub-title' }, 'What would you like to learn?'),
+      h('div', { class: 'brand' }, h('img', { src: 'icons/icon.svg', alt: '' }), h('h1', {}, 'Learner')),
+      languageSwitch(renderHub)),
+    h('h2', { class: 'hub-title' }, ui().hubTitle),
     h('div', { class: 'courses' }, COURSES.map(courseCard)),
-    h('footer', { class: 'footer' }, 'Learner keeps your progress on this device. Lesson logic runs in WebAssembly, written in Blood.'),
+    h('footer', { class: 'footer' }, ui().footer),
   )
 }
 
@@ -221,7 +259,7 @@ function playRow({ state: standing, medal, label, title, about, aboutLang, oncli
   const medals = { done: '✓', locked: '🔒' }
   return h('button', {
     class: `lesson ${standing}`,
-    'aria-label': `${label} (${standing})`,
+    'aria-label': `${label} (${ui().standing[standing]})`,
     onclick: standing === 'locked' ? explain : onclick,
   },
   h('span', { class: 'medal' }, medals[standing] ?? medal),
@@ -248,12 +286,12 @@ function nextLesson(id) {
 async function explainLock({ title, reason, next, unit }) {
   const actions = []
   if (unit) {
-    actions.push({ label: `Take the unit ${unit} exam`, value: 'exam', primary: true })
+    actions.push({ label: ui().takeExam(unit), value: 'exam', primary: true })
   }
   if (next) {
-    actions.push({ label: `Go to lesson ${next.id}`, value: 'lesson', primary: !unit })
+    actions.push({ label: ui().goToLesson(next.id), value: 'lesson', primary: !unit })
   }
-  const choice = await ask({ title: `🔒 ${title}`, body: reason, actions: [...actions, { label: 'Close', value: null }] })
+  const choice = await ask({ title: `🔒 ${title}`, body: reason, actions: [...actions, { label: ui().close, value: null }] })
   if (choice === 'exam') {
     offerExam(unit)
   }
@@ -267,8 +305,8 @@ function explainLesson(lesson, unit) {
   explainLock({
     title: lesson.title,
     reason: [
-      `Lessons open one after another. Your next one on the way here is lesson ${next.id}, “${next.title}”.`,
-      `Know this already? Pass the unit ${unit} exam and skip its lessons.`,
+      ui().lessonLocked(next),
+      ui().lessonSkip(unit),
     ],
     next,
     unit,
@@ -278,16 +316,16 @@ function explainLesson(lesson, unit) {
 function explainStory(story) {
   const unit = Number(story.needs.split('.')[0])
   explainLock({
-    title: 'This text is locked',
-    reason: [`It uses words up to lesson ${story.needs}, so it opens when that lesson is done.`, `The quick way is the unit ${unit} exam.`],
+    title: ui().storyLockedTitle,
+    reason: [ui().storyLocked(story.needs), ui().storySkip(unit)],
     unit,
   })
 }
 
 function explainChallenge(challenge) {
   explainLock({
-    title: challenge.title,
-    reason: ['Challenges are built from lessons you have finished. Finish any two lessons, or pass one unit exam, to open them.'],
+    title: ui().challenges[challenge.id].title,
+    reason: [ui().challengeLocked],
     next: nextLesson(),
   })
 }
@@ -296,13 +334,13 @@ function explainChallenge(challenge) {
 async function offerExam(number) {
   const unit = state.outline.units[number - 1]
   const choice = await ask({
-    title: `Unit ${number} exam`,
+    title: ui().examTitle(number),
     body: [
-      `Covers: ${unit.lessons.map((lesson) => lesson.title).join(' · ')}.`,
-      'You have three hearts, and most answers are typed. Pass and the whole unit counts as done and the next one opens.',
-      'If you fail you lose nothing, and you can try again as often as you like.',
+      ui().examCovers(unit.lessons.map((lesson) => lesson.title).join(' · ')),
+      ui().examRules,
+      ui().examFail,
     ],
-    actions: [{ label: 'Start the exam', value: 'start', primary: true }, { label: 'Not now', value: null }],
+    actions: [{ label: ui().examStart, value: 'start', primary: true }, { label: ui().notNow, value: null }],
   })
   if (choice) {
     startLesson(`test:${number}`)
@@ -315,31 +353,28 @@ function howItWorks() {
     return null
   }
   const note = h('section', { class: 'how' },
-    h('strong', {}, 'How to move ahead'),
-    h('ul', {},
-      h('li', {}, 'Each lesson you finish opens the next one.'),
-      h('li', {}, 'To skip a unit, pass its exam. You can take any unit\u2019s exam at any time.'),
-      h('li', {}, 'Tap anything with a 🔒 to see what opens it.')),
+    h('strong', {}, ui().howTitle),
+    h('ul', {}, ui().how.map((line) => h('li', {}, line))),
     h('button', {
       class: 'how-close',
       onclick: () => {
         localStorage.setItem(HINT_KEY, '1')
         note.remove()
       },
-    }, 'Got it'))
+    }, ui().gotIt))
   return note
 }
 
 /** A unit with its lessons and, until it is finished, the exam that completes it at once. */
 function unitSection(unit, u) {
-  const [native, english] = unit.title.split(' · ')
+  const [native, meaning] = unit.title.split(' · ')
   return h('section', { class: 'unit' },
-    h('header', { class: 'unit-head' }, h('small', {}, `Unit ${u + 1} · ${english ?? ''}`), h('h2', {}, withReadings(native))),
+    h('header', { class: 'unit-head' }, h('small', {}, ui().unit(u + 1, meaning ?? '')), h('h2', {}, withReadings(native))),
     h('div', { class: 'lessons' },
       unit.lessons.map((lesson) => playRow({
         state: lesson.state,
         medal: lesson.id,
-        label: `Lesson ${lesson.id}: ${lesson.title}`,
+        label: ui().lessonLabel(lesson.id, lesson.title),
         title: lesson.title,
         about: lesson.words.join(' · '),
         aboutLang: state.course.lang,
@@ -348,7 +383,7 @@ function unitSection(unit, u) {
       })),
       unit.exam === 'open'
         ? h('button', { class: 'exam', onclick: () => offerExam(u + 1) },
-          h('span', {}, h('strong', {}, `Unit ${u + 1} exam`), h('span', {}, 'Know this already? Pass it to skip these lessons')),
+          h('span', {}, h('strong', {}, ui().examTitle(u + 1)), h('span', {}, ui().examHint)),
           h('span', { 'aria-hidden': 'true' }, '⏭'))
         : null))
 }
@@ -358,41 +393,41 @@ function advancedSections(outline, units) {
   const icons = { 'challenge:typing': '✎', 'challenge:heart': '♥', 'challenge:timed': '⏱' }
   return [
     h('section', { class: 'unit' },
-      h('header', { class: 'unit-head' }, h('small', {}, 'Built from what you have learned'), h('h2', {}, 'Challenges')),
+      h('header', { class: 'unit-head' }, h('small', {}, ui().challengesNote), h('h2', {}, ui().challengesTitle)),
       h('div', { class: 'lessons' }, outline.challenges.map((challenge) => playRow({
         state: challenge.state,
         medal: icons[challenge.id],
-        label: `Challenge: ${challenge.title}`,
-        title: challenge.title,
-        about: challenge.state === 'locked' ? 'Finish any two lessons to open' : challenge.about,
+        label: ui().challengeLabel(ui().challenges[challenge.id].title),
+        title: ui().challenges[challenge.id].title,
+        about: challenge.state === 'locked' ? ui().challengeShut : ui().challenges[challenge.id].about,
         onclick: () => startLesson(challenge.id),
         explain: () => explainChallenge(challenge),
       })))),
     h('section', { class: 'unit' },
-      h('header', { class: 'unit-head' }, h('small', {}, 'Short texts with questions'), h('h2', {}, 'Reading')),
+      h('header', { class: 'unit-head' }, h('small', {}, ui().readingNote), h('h2', {}, ui().readingTitle)),
       h('div', { class: 'lessons' }, outline.stories.map((story, i) => playRow({
         state: story.state,
         medal: i + 1,
-        label: `Text: ${story.title}`,
+        label: ui().textLabel(story.title),
         title: withReadings(story.title),
-        about: story.state === 'locked' ? story.about : 'Read and answer',
+        about: story.state === 'locked' ? ui().opensAfter(story.needs) : ui().readAnswer,
         onclick: () => startLesson(story.id),
         explain: () => explainStory(story),
       })))),
     h('div', { class: 'advanced-note' },
-      h('h2', {}, 'Advanced units'),
-      h('p', {}, 'These open after the last unit in Lessons. In a hurry? Pass any of their exams to skip straight in.')),
+      h('h2', {}, ui().advancedTitle),
+      h('p', {}, ui().advancedNote)),
     units,
   ]
 }
 
 function renderHome() {
   stopTimer()
-  document.title = `Learner · ${state.course.name}`
+  document.title = `Learner · ${languageTitle(state.course.lang)}`
   const outline = state.engine.outline({ lang: state.course.lang, progress: state.progress, today: today() })
   state.outline = outline
   const goalFraction = outline.xp_today / outline.goal
-  const goalText = outline.xp_today >= outline.goal ? `Goal reached. ${state.course.goalReached}` : `${outline.xp_today} / ${outline.goal} XP`
+  const goalText = outline.xp_today >= outline.goal ? `${ui().goalReached} ${state.course.goalReached}` : `${outline.xp_today} / ${outline.goal} XP`
 
   const units = outline.units.map(unitSection)
   const main = units.filter((_, u) => !outline.units[u].advanced)
@@ -410,23 +445,24 @@ function renderHome() {
 
   show(
     h('header', { class: 'top' },
-      h('button', { class: 'brand', 'aria-label': `${state.course.name}. Change language`, onclick: renderHub },
+      h('button', { class: 'brand', 'aria-label': ui().changeCourse(languageTitle(state.course.lang)), onclick: renderHub },
         h('span', { class: 'back', 'aria-hidden': 'true' }, '‹'),
-        h('h1', {}, state.course.name)),
+        h('h1', {}, languageTitle(state.course.lang))),
       h('div', { class: 'stats' },
-        h('span', { class: 'stat', title: `Day streak (best ${outline.best_streak})` }, '🔥 ', outline.streak),
-        h('span', { class: 'stat', title: 'Total XP' }, '★ ', outline.xp))),
+        languageSwitch(renderHome),
+        h('span', { class: 'stat', title: ui().streakTitle(outline.best_streak) }, '🔥 ', outline.streak),
+        h('span', { class: 'stat', title: ui().totalXp }, '★ ', outline.xp))),
     h('section', { class: 'goal' },
-      h('div', { class: 'goal-head' }, h('strong', {}, 'Daily goal'), h('span', {}, goalText)),
+      h('div', { class: 'goal-head' }, h('strong', {}, ui().dailyGoal), h('span', {}, goalText)),
       progressBar(goalFraction)),
     outline.practice > 0
       ? h('button', { class: 'review', onclick: () => startLesson('review') },
-        h('span', {}, `Practice ${outline.practice} word${outline.practice === 1 ? '' : 's'}`), h('span', {}, '→'))
+        h('span', {}, ui().practice(outline.practice)), h('span', {}, '→'))
       : null,
-    h('div', { class: 'tabs', role: 'tablist' }, tab('lessons', 'Lessons'), tab('advanced', 'Advanced')),
+    h('div', { class: 'tabs', role: 'tablist' }, tab('lessons', ui().lessonsTab), tab('advanced', ui().advancedTab)),
     howItWorks(),
     state.tab === 'advanced' ? advancedSections(outline, advanced) : main,
-    h('footer', { class: 'footer' }, 'Learner keeps your progress on this device. Lesson logic runs in WebAssembly, written in Blood.'),
+    h('footer', { class: 'footer' }, ui().footer),
   )
   window.scrollTo(0, state.scroll)
 }
@@ -444,7 +480,7 @@ function startLesson(id, card) {
   try {
     state.session = state.engine.start({ lang: state.course.lang, progress: state.progress, lesson: id, seed, today: today() })
   } catch (error) {
-    ask({ title: 'Not available yet', body: [`This can't be started now (${error.message}).`], actions: [{ label: 'Close', value: null, primary: true }] })
+    ask({ title: ui().unavailableTitle, body: [ui().unavailable(error.message)], actions: [{ label: ui().close, value: null, primary: true }] })
     return
   }
   state.maxHearts = state.session.hearts
@@ -509,13 +545,13 @@ function tipBody(tip) {
 function renderTip(card) {
   show(
     h('header', { class: 'lesson-top' },
-      h('button', { class: 'close', 'aria-label': 'Leave lesson', onclick: () => { state.session = null; renderHome() } }, '✕'),
-      h('span', { class: 'kind' }, `Lesson ${card.id}`)),
+      h('button', { class: 'close', 'aria-label': ui().leaveLesson, onclick: () => { state.session = null; renderHome() } }, '✕'),
+      h('span', { class: 'kind' }, ui().lesson(card.id))),
     h('section', { class: 'tip' },
-      h('div', { class: 'kind' }, 'Grammar tip'),
+      h('div', { class: 'kind' }, ui().grammarTip),
       h('h2', { class: 'prompt' }, card.title),
       tipBody(card.tip)),
-    h('footer', { class: 'dock' }, h('button', { class: 'primary', id: 'continue', onclick: nextExercise }, 'Start lesson')),
+    h('footer', { class: 'dock' }, h('button', { class: 'primary', id: 'continue', onclick: nextExercise }, ui().startLesson)),
   )
   document.getElementById('continue')?.focus()
 }
@@ -533,9 +569,9 @@ async function quitLesson() {
   const left = state.deadline - Date.now()
   stopTimer()
   const choice = await ask({
-    title: 'Leave now?',
-    body: ['Your answers in this round will be lost. The progress you already had is safe.'],
-    actions: [{ label: 'Keep going', value: null, primary: true }, { label: 'Leave', value: 'leave' }],
+    title: ui().leaveTitle,
+    body: [ui().leaveBody],
+    actions: [{ label: ui().keepGoing, value: null, primary: true }, { label: ui().leave, value: 'leave' }],
   })
   if (choice) {
     state.session = null
@@ -585,8 +621,9 @@ function writeView(ex) {
     rows: 3,
     autocapitalize: 'off',
     autocomplete: 'off',
+    autocorrect: 'off',
     spellcheck: 'false',
-    placeholder: ex.lang === 'en' ? 'Type it in English' : `Type it in ${state.course.name}`,
+    placeholder: ui().typeIn(ui().languages[ex.lang ?? state.course.lang]),
     disabled: !!state.reply,
     oninput: (event) => setInput(event.target.value),
     onkeydown: (event) => {
@@ -602,7 +639,7 @@ function writeView(ex) {
       area.focus()
     }
   })
-  return [area, ex.lang === 'en' ? null : h('p', { class: 'hint' }, state.course.typingHint)]
+  return [area, ex.meaning ? null : h('p', { class: 'hint' }, ui().typingHint[state.course.lang])]
 }
 
 function pairsView(ex) {
@@ -654,7 +691,7 @@ function pairsView(ex) {
     left[0].classList.add('selected')
   }
   return [h('div', { class: 'pairs' }, left.flatMap((cell, i) => [cell, right[i]])),
-    h('p', { class: 'hint' }, 'Tap a word on the left, then its meaning. Tap a matched word to undo.')]
+    h('p', { class: 'hint' }, ui().pairsHint)]
 }
 
 function buildView(ex) {
@@ -662,7 +699,7 @@ function buildView(ex) {
     setInput(state.built.map((i) => i + 1).join(' '))
     renderLesson()
   }
-  const built = h('div', { class: 'built', 'aria-label': 'Your sentence' }, state.built.map((i, at) =>
+  const built = h('div', { class: 'built', 'aria-label': ui().yourSentence }, state.built.map((i, at) =>
     h('button', {
       class: 'chip',
       disabled: !!state.reply,
@@ -709,7 +746,7 @@ function storyView(ex) {
 
 function promptOf(ex) {
   if (ex.kind === 'Pairs') {
-    return `Match each ${state.course.name} word with its meaning.`
+    return ui().askPairs(ui().languages[state.course.lang])
   }
   if (ex.kind === 'Fill') {
     const [before, after] = ex.sentence.split('___')
@@ -718,17 +755,22 @@ function promptOf(ex) {
   if (ex.kind === 'Read') {
     return ex.question
   }
-  return withReadings(ex.prompt)
+  if (ex.kind === 'Choose') {
+    return withReadings(ui().askMeaning(ex.prompt))
+  }
+  const language = ui().languages[ex.lang]
+  const typed = ex.kind === 'Write' && !ex.meaning
+  return withReadings(typed ? ui().askWrite(language, ex.prompt) : ui().askTranslate(language, ex.prompt))
 }
 
 function kindLabel(ex) {
   if (ex.kind === 'Write') {
-    return ex.lang === 'en' ? 'Translate' : `Write in ${state.course.name}`
+    return ex.meaning ? ui().kindTranslate : ui().kindWrite(ui().languages[ex.lang])
   }
   if (ex.kind === 'Fill') {
-    return ex.typed ? 'Type the missing word' : 'Choose the right form'
+    return ex.typed ? ui().kindType : ui().kindForm
   }
-  return KIND_LABELS[ex.kind]
+  return ui().kinds[ex.kind]
 }
 
 function feedbackView() {
@@ -738,9 +780,9 @@ function feedbackView() {
     return h('div', { class: 'feedback' }, h('strong', {}, withReadings(pick(state.course.praise))))
   }
   if (r.verdict === 'typo') {
-    return h('div', { class: 'feedback' }, h('strong', {}, 'Almost — watch the spelling'), h('span', {}, solution))
+    return h('div', { class: 'feedback' }, h('strong', {}, ui().almost), h('span', {}, solution))
   }
-  return h('div', { class: 'feedback' }, h('strong', {}, 'Not quite'), h('span', {}, 'Correct answer: ', h('b', {}, solution)))
+  return h('div', { class: 'feedback' }, h('strong', {}, ui().notQuite), h('span', {}, ui().correctAnswer, h('b', {}, solution)))
 }
 
 function pick(list) {
@@ -758,15 +800,15 @@ function renderLesson() {
     dockClass = state.reply.verdict === 'wrong' ? 'dock bad' : 'dock good'
   }
   const action = state.reply
-    ? h('button', { class: 'primary', id: 'continue', onclick: continueLesson }, 'Continue')
-    : h('button', { class: 'primary', id: 'check', disabled: state.input.trim() === '', onclick: checkAnswer }, 'Check')
+    ? h('button', { class: 'primary', id: 'continue', onclick: continueLesson }, ui().continue)
+    : h('button', { class: 'primary', id: 'check', disabled: state.input.trim() === '', onclick: checkAnswer }, ui().check)
 
   show(
     h('header', { class: 'lesson-top' },
-      h('button', { class: 'close', 'aria-label': 'Leave lesson', onclick: quitLesson }, '✕'),
+      h('button', { class: 'close', 'aria-label': ui().leaveLesson, onclick: quitLesson }, '✕'),
       progressBar(s.right / Math.max(1, s.total)),
       state.session.seconds ? h('span', { class: 'clock', id: 'clock' }, clockText()) : null,
-      h('span', { class: 'hearts', 'aria-label': `${s.hearts} hearts left` }, hearts(s.hearts))),
+      h('span', { class: 'hearts', 'aria-label': ui().heartsLeft(s.hearts) }, hearts(s.hearts))),
     h('section', { class: 'exercise' },
       h('div', { class: 'kind' }, kindLabel(ex)),
       ex.kind === 'Read' ? storyView(ex) : null,
@@ -805,24 +847,24 @@ function continueLesson() {
 /** The result heading and message for a round that was passed or not. */
 function resultText(session, passed) {
   if (!passed) {
-    const title = session.hearts > 0 ? 'Time is up' : 'Out of hearts'
+    const title = session.hearts > 0 ? ui().timeUp : ui().outOfHearts
     if (session.lesson.startsWith('test:')) {
-      return { title, message: 'You lost nothing. Try the exam again, or do the unit\u2019s lessons first.' }
+      return { title, message: ui().examLost }
     }
-    return { title, message: session.missed.length ? 'The words you missed are waiting in review. Try again!' : 'So close. Try again!' }
+    return { title, message: session.missed.length ? ui().missedWords : ui().soClose }
   }
   if (session.lesson.startsWith('test:')) {
-    return { title: 'Unit completed', message: 'You can go on from here. Words that were new to you will come up in practice.' }
+    return { title: ui().unitDone, message: ui().unitDoneNote }
   }
-  let title = 'Lesson complete'
+  let title = ui().lessonDone
   if (session.lesson === 'review') {
-    title = 'Review done'
+    title = ui().reviewDone
   } else if (session.lesson.startsWith('challenge:')) {
-    title = 'Challenge beaten'
+    title = ui().challengeDone
   } else if (session.lesson.startsWith('read:')) {
-    title = 'Text finished'
+    title = ui().textDone
   }
-  return { title, message: withReadings(state.course.passed) }
+  return { title, message: withReadings(`${state.course.passed} — ${ui().wellDone}`) }
 }
 
 function finishLesson() {
@@ -845,11 +887,11 @@ function finishLesson() {
     h('p', {}, message),
     h('div', { class: 'tiles' },
       h('div', { class: 'tile' }, h('small', {}, 'XP'), h('strong', {}, `+${done.gained}`)),
-      h('div', { class: 'tile' }, h('small', {}, 'Accuracy'), h('strong', {}, `${accuracy}%`)),
-      h('div', { class: 'tile' }, h('small', {}, 'Streak'), h('strong', {}, `🔥 ${streak}`))),
+      h('div', { class: 'tile' }, h('small', {}, ui().accuracy), h('strong', {}, `${accuracy}%`)),
+      h('div', { class: 'tile' }, h('small', {}, ui().streak), h('strong', {}, `🔥 ${streak}`))),
     h('div', { class: 'actions' },
-      h('button', { class: 'primary', id: 'continue', onclick: renderHome }, 'Continue'),
-      passed ? null : h('button', { class: 'secondary', onclick: () => startLesson(session.lesson) }, 'Try again'))))
+      h('button', { class: 'primary', id: 'continue', onclick: renderHome }, ui().continue),
+      passed ? null : h('button', { class: 'secondary', onclick: () => startLesson(session.lesson) }, ui().tryAgain))))
   document.getElementById('continue')?.focus()
 }
 
